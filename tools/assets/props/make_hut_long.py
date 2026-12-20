@@ -24,24 +24,26 @@ def walls(L, plaster, door_x):
     z0, z1 = 0.5, 2.2
     for yy in (y_f, y_b):
         # timber rails and bamboo-mat bays; the front wall leaves a door gap
-        P.beam("wall_plate", (-L / 2, yy, z1 - 0.06), (L / 2, yy, z1 - 0.06), 0.14, 0.14, M("sal"), "solid", up=(0, 0, 1))
-        P.beam("sill_rail", (-L / 2, yy, z0 + 0.06), (L / 2, yy, z0 + 0.06), 0.14, 0.12, M("sal"), "solid", up=(0, 0, 1))
+        P.beam("wall_plate", (-L / 2, yy, z1 - 0.06), (L / 2, yy, z1 - 0.06), 0.14, 0.14, M("sal"), "soft", up=(0, 0, 1))
+        P.beam("sill_rail", (-L / 2, yy, z0 + 0.06), (L / 2, yy, z0 + 0.06), 0.14, 0.12, M("sal"), "soft", up=(0, 0, 1))
         n = int(L / 0.28)
         for i in range(n):
             x = -L / 2 + (i + 0.5) * L / n
             if yy == y_f and abs(x - door_x) < 0.62:
                 continue
             col = M("bamboo", 0.82 + 0.25 * ((i * 3) % 4) / 3) if (i % 2) else M("bamboo", 0.95)
-            P.box("mat_strip", (x, yy + (0.012 if i % 2 else -0.012) * (1 if yy > 0 else -1), (z0 + z1) / 2), (L / n * 0.92, 0.07, z1 - z0 - 0.25), col, "solid")
+            # one collision box per wall run (see make_hut_round): the door gap splits the front
+            run = "solid_wallB" if yy > 0 else ("solid_wallFa" if x < door_x else "solid_wallFb")
+            P.box("mat_strip", (x, yy + (0.012 if i % 2 else -0.012) * (1 if yy > 0 else -1), (z0 + z1) / 2), (L / n * 0.92, 0.07, z1 - z0 - 0.25), col, run)
         P.beam("mid_rail", (-L / 2, yy, 1.35), (L / 2, yy, 1.35), 0.16, 0.06, M("teak", 0.9), "soft", up=(0, 0, 1))
     for sx in (-1, 1):
         n = int((y_b - y_f) / 0.28)
         for i in range(n):
             y = y_f + (i + 0.5) * (y_b - y_f) / n
-            P.box("mat_strip", (sx * L / 2, y, (z0 + z1) / 2), (0.07, (y_b - y_f) / n * 0.92, z1 - z0 - 0.25), M("bamboo", 0.85 + 0.15 * (i % 2)), "solid")
+            P.box("mat_strip", (sx * L / 2, y, (z0 + z1) / 2), (0.07, (y_b - y_f) / n * 0.92, z1 - z0 - 0.25), M("bamboo", 0.85 + 0.15 * (i % 2)), "solid_wallE" if sx > 0 else "solid_wallW")
     # lintel over the door, posts at corners and beside the door
     P.beam("door_lintel", (door_x - 0.7, y_f, 2.07), (door_x + 0.7, y_f, 2.07), 0.16, 0.2, M("teak"), "soft", up=(0, 1, 0))
-    P.box("lintel_mat", (door_x, y_f, 2.12), (1.3, 0.07, 0.15), M("bamboo", 0.85), "solid")
+    P.box("lintel_mat", (door_x, y_f, 2.12), (1.3, 0.07, 0.15), M("bamboo", 0.85), "soft")
     for x in (-L / 2, L / 2, door_x - 0.6, door_x + 0.6, -L / 4, L / 4):
         for yy in (y_f, y_b):
             if yy == y_b and abs(x - door_x) < 0.7:

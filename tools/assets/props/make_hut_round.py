@@ -27,9 +27,15 @@ def build(variant):
     # --- walls, as two arcs and a lintel band so the door is a real opening
     half = math.asin(0.47 / r_wall)
     arcs = [(DOOR_A + half, DOOR_A + 2 * math.pi - half)]
+    # The wall is cut into six arcs, each its own mesh named *_solid_wallN: Settlement turns
+    # each into one collision box, so the doorway stays open and the hut can be walked into.
     for a0, a1 in arcs:
-        P.wedge_sector("wall_low", r_wall + 0.02, r_in, z_floor, 0.90, a0, a1, M("mud_dark", 0.95), "solid", segs=30)
-        P.wedge_sector("wall_up", r_wall, r_in, 0.90, z_top, a0, a1, M(plaster), "solid", segs=30)
+        n_arc = 6
+        for k in range(n_arc):
+            b0 = a0 + (a1 - a0) * k / n_arc
+            b1 = a0 + (a1 - a0) * (k + 1) / n_arc
+            P.wedge_sector("wall_low", r_wall + 0.02, r_in, z_floor, 0.90, b0, b1, M("mud_dark", 0.95), f"solid_wall{k}", segs=5)
+            P.wedge_sector("wall_up", r_wall, r_in, 0.90, z_top, b0, b1, M(plaster), f"solid_wall{k}", segs=5)
     P.wedge_sector("lintel_wall", r_wall, r_in, 2.06, z_top, DOOR_A - half - 0.02, DOOR_A + half + 0.02, M(plaster), "solid", segs=6)
     # jambs: wattle-and-daub reveals so the opening is not a knife edge
     for sgn in (-1, 1):
