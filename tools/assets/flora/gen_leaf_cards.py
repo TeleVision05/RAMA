@@ -269,6 +269,122 @@ def sharpen_alpha(img):
     return Image.fromarray(arr, "RGBA")
 
 
+# --------------------------------------------------------------------------- special plants
+def _cell_canvas():
+    S = CELL * SS
+    return S, Image.new("RGBA", (S, S), (0, 0, 0, 0))
+
+
+def plantain_cell(rng):
+    """One torn banana-leaf paddle per cell: long oblong blade, thick pale midrib, dense
+    parallel lateral veins, and slits that run in from the margin along the veins."""
+    S, cv = _cell_canvas()
+    for k, (ang, dx) in enumerate(((-4 + 8 * 0, 0.0),)):
+        H, Wd = int(S * 0.96), int(S * 0.5)
+        ys, xs = np.mgrid[0:H, 0:Wd].astype(np.float64)
+        u = (xs + 0.5) / Wd * 2.0 - 1.0
+        t = 1.0 - (ys + 0.5) / H
+        au = np.abs(u)
+        wf = 0.95 * np.clip(np.sin(np.pi * np.clip(t, 0, 1) ** 0.75), 0, 1) ** 0.42
+        wf = np.where(t < 0.04, 0.12, wf)
+        n_v = 46
+        lat = (t - 0.34 * au) * n_v
+        idx = np.floor(lat).astype(int)
+        slit_seed = (idx * 7919 + k * 131 + int(rng.integers(0, 999))) % 1000 / 1000.0
+        frac = lat - idx
+        slit = (slit_seed < 0.34) & (np.abs(frac - 0.5) < 0.10) & (au > 0.25 + 0.5 * ((slit_seed * 7) % 1))
+        alpha = np.clip((wf - au) * Wd * 0.5 + 0.5, 0, 1) * (t >= 0) * (~slit)
+        base = np.array((86, 150, 52)) / 255.0
+        shade = 0.82 + 0.25 * np.clip(t, 0, 1) + 0.10 * u
+        vein = np.exp(-((frac - 0.5) / 0.18) ** 2) * 0.07
+        mid = np.exp(-((u / 0.05) ** 2)) * 0.30
+        rgb = base[None, None, :] * (shade + vein)[..., None] + np.array((0.45, 0.50, 0.20)) * mid[..., None] * 0.5
+        rgb *= (1.0 + rng.normal(0, 0.04))
+        tile = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), alpha]) * 255).astype(np.uint8), "RGBA")
+        paste_rot(cv, tile, S * (0.5 + dx), S * 0.99, ang)
+    return cv
+
+
+def lotus_pad_cell(rng):
+    S, cv = _cell_canvas()
+    R = int(S * 0.47)
+    ys, xs = np.mgrid[0:2 * R, 0:2 * R].astype(np.float64)
+    dx, dy = (xs - R + 0.5) / R, (ys - R + 0.5) / R
+    r = np.hypot(dx, dy)
+    th = np.arctan2(dy, dx)
+    notch_a = rng.uniform(-math.pi, math.pi)
+    d_th = np.abs((th - notch_a + math.pi) % math.tau - math.pi)
+    notch = (d_th < 0.10 * (1.0 - r * 0.2)) & (r > 0.03)
+    alpha = np.clip((0.985 - r) * R * 0.5 + 0.5, 0, 1) * (~notch)
+    rays = np.exp(-((((th * 9 / math.pi) % 1.0) - 0.5) / 0.09) ** 2) * np.clip(r * 2, 0, 1) * 0.10
+    base = np.array((64, 128, 78)) / 255.0
+    shade = 0.78 + 0.30 * (1 - r) + rays
+    rgb = base[None, None, :] * shade[..., None]
+    rgb += np.array((0.10, 0.12, 0.10)) * np.exp(-r * r * 6.0)[..., None]  # waxy bloom at the centre
+    tile = Image.fromarray((np.dstack([np.clip(rgb, 0, 1), alpha]) * 255).astype(np.uint8), "RGBA")
+    cv.alpha_composite(tile, (int(S / 2 - R), int(S / 2 - R)))
+    return cv
+
+
+def lotus_flower_cell(rng):
+    """Side view of an open lotus: two tiers of pointed petals, pink fading to white at the
+    base, yellow seed-head, on a short stalk; plus a closed bud to one side."""
+    S, cv = _cell_canvas()
+    dr = ImageDraw.Draw(cv)
+    cx, cy = S * 0.5, S * 0.62
+    dr.line([(cx, S * 0.99), (cx, cy)], fill=(70, 120, 60, 255), width=int(7 * SS))
+
+    def petal(ox, oy, ang, ln, wd, col):
+        pts = []
+        for i in range(21):
+            t = i / 20.0
+            w = wd * math.sin(math.pi * t) ** 0.8 * (1 - 0.25 * t)
+            pts.append((-w, -ln * t))
+        pts += [(w2 * -1, y) for (w2, y) in reversed(pts)]
+        ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        poly = [(ox + x * ca - y * sa, oy + x * sa + y * ca) for x, y in pts]
+        dr.polygon(poly, fill=col + (255,))
+
+    for tier, (n, ln, wd) in enumerate(((7, 0.33, 0.085), (7, 0.30, 0.08), (5, 0.24, 0.07))):
+        for i in range(n):
+            ang = (i / (n - 1) - 0.5) * (150 - 35 * tier) + rng.normal(0, 3)
+            k = 1.0 - 0.18 * abs(i / (n - 1) - 0.5)
+            col = ((238, 150, 190), (244, 188, 212), (250, 222, 232))[tier]
+            petal(cx, cy, ang, S * ln * k, S * wd, col)
+            # pale petal base for the pink-to-white gradient
+            petal(cx, cy, ang, S * ln * k * 0.45, S * wd * 0.8, (252, 236, 240))
+    dr.ellipse([cx - S * 0.035, cy - S * 0.03, cx + S * 0.035, cy + S * 0.012], fill=(238, 200, 60, 255))
+    # bud
+    bx, by = S * 0.82, S * 0.78
+    dr.line([(bx, S * 0.99), (bx, by)], fill=(70, 120, 60, 255), width=int(5 * SS))
+    petal(bx, by, -4, S * 0.17, S * 0.055, (236, 140, 178))
+    petal(bx, by, 10, S * 0.16, S * 0.05, (244, 170, 200))
+    return cv
+
+
+def kusha_cell(rng):
+    """A tuft of stiff, narrow, sharp-pointed blades (kusha / darbha) with a few seed plumes."""
+    S, cv = _cell_canvas()
+    for i in range(34):
+        a = rng.uniform(-38, 38)
+        ln = S * rng.uniform(0.62, 0.98)
+        tile = leaf_tile(rng, ln, ln * 0.050, S_(0.5, 0.02, 0.16), (118, 150, 58), 3, 0.0, gloss=0.1)
+        paste_rot(cv, tile, S * 0.5 + rng.normal(0, 14), S * 0.99, a)
+    dr = ImageDraw.Draw(cv)
+    for i in range(3):
+        x0 = S * (0.45 + 0.05 * i)
+        a = rng.uniform(-9, 9)
+        top = (x0 + math.sin(math.radians(a)) * S * 0.7, S * 0.99 - S * 0.78)
+        dr.line([(x0, S * 0.99), top], fill=(150, 140, 80, 255), width=int(2.5 * SS))
+        for j in range(12):
+            f = j / 11.0
+            px = x0 + (top[0] - x0) * (0.55 + 0.45 * f)
+            py = S * 0.99 + (top[1] - S * 0.99) * (0.55 + 0.45 * f)
+            for sgn in (-1, 1):
+                dr.line([(px, py), (px + sgn * S * 0.025, py - S * 0.03)], fill=(176, 160, 96, 255), width=int(1.6 * SS))
+    return cv
+
+
 # --------------------------------------------------------------------------- species
 def S_(broad=0.42, tip=0.3, base_w=0.5, drip=0.0, lobes=0.0):
     return dict(broad=broad, tip=tip, base_w=base_w, drip=drip, lobes=lobes)
@@ -314,7 +430,24 @@ SPECIES = {  # leaf_len is in supersampled px relative to a 1024 cell; to_cell r
 }
 
 
+SPECIAL = {
+    "plantain": [plantain_cell] * 4,
+    "lotus": [lotus_pad_cell, lotus_pad_cell, lotus_flower_cell, lotus_flower_cell],
+    "kusha": [kusha_cell] * 4,
+}
+
+
+def build_special(name, seed):
+    atlas = Image.new("RGBA", (CELL * 2, CELL * 2), (0, 0, 0, 0))
+    for i, fn in enumerate(SPECIAL[name]):
+        cell = sharpen_alpha(to_cell(fn(np.random.default_rng(seed * 31 + i))))
+        atlas.paste(cell, ((i % 2) * CELL, (i // 2) * CELL))
+    return atlas
+
+
 def build_species(name, seed):
+    if name in SPECIAL:
+        return build_special(name, seed)
     cfg = SPECIES[name]
     rng = np.random.default_rng(seed)
     atlas = Image.new("RGBA", (CELL * 2, CELL * 2), (0, 0, 0, 0))
@@ -345,7 +478,7 @@ def patch_imports():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    names = sys.argv[1:] or list(SPECIES.keys())
+    names = sys.argv[1:] or list(SPECIES.keys()) + list(SPECIAL.keys())
     for k, name in enumerate(names):
         img = build_species(name, 1000 + k * 17 + sum(map(ord, name)))
         path = os.path.join(OUT, f"card_{name}.png")
