@@ -389,6 +389,9 @@ def finish(rig, out_path, texture_size=1024):
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     body_parts = [o for o in meshes if o.name.startswith("Body")]
     costume = [o for o in meshes if o not in body_parts]
+    import atlas
+    atlas.body_atlas(body_parts)
+    atlas.costume_palette(costume)
     for group, name in ((body_parts, "Body"), (costume, "Costume")):
         if not group:
             continue

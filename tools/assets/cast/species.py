@@ -145,18 +145,23 @@ def extra_heads(fig, left=5, right=4, scale=0.80, spacing=0.128, detail=0.28):
             yaw = Matrix.Rotation(math.radians(9 * k * side), 3, "Z")
             s = scale * (1 - 0.035 * k)
             shift = Vector((side * spacing * k * (1 - 0.03 * k), 0.012 * k, -0.006 * k * k))
-            parts = []
+            tag = f"Head{'L' if side > 0 else 'R'}{k}"
+            flesh, worn = [], []
             for src in sources:
-                copy = _head_copy(src, cut, pivot, yaw * s, f"Head{'L' if side > 0 else 'R'}{k}_{src.name}")
+                copy = _head_copy(src, cut, pivot, yaw * s, f"{tag}_{src.name}")
                 if copy is None:
                     continue
                 for v in copy.data.vertices:
                     v.co += shift
                 copy.vertex_groups.clear()
-                parts.append(copy)
-            head = kit.join(parts, f"Head{'L' if side > 0 else 'R'}{k}")
-            thin = head.modifiers.new("thin", "DECIMATE")
-            thin.ratio = detail
-            ck.activate(head)
-            bpy.ops.object.modifier_apply(modifier=thin.name)
-            fig.bind(head, "head")
+                (flesh if src.name.startswith("Body") else worn).append(copy)
+            # flesh joins the body's atlas, crowns and hair the costume's palette
+            for parts, name in ((flesh, f"Body.{tag}"), (worn, tag)):
+                if not parts:
+                    continue
+                head = kit.join(parts, name)
+                thin = head.modifiers.new("thin", "DECIMATE")
+                thin.ratio = detail
+                ck.activate(head)
+                bpy.ops.object.modifier_apply(modifier=thin.name)
+                fig.bind(head, "head")
