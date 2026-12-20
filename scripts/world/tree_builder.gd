@@ -331,6 +331,11 @@ static func leaf_material(species: int, lod: int) -> ShaderMaterial:
 		return _leaf_mats[key]
 	var p := profile(species)
 	var m := ShaderMaterial.new()
+	if FloraSpecies.has_cards(species):
+		FloraMats.configure_card(m, species, lod, lod_ramp(species, lod), LOD_JITTER, float(p.sway))
+		_leaf_mats[key] = m
+		_all_mats.append(m)
+		return m
 	m.shader = load("res://shaders/foliage.gdshader")
 	# FULL and MID are real leaf geometry and take the single-blade lamina texture,
 	# whose UV space IS the leaf. Only FAR is still a card, and a card still wants the
@@ -641,6 +646,10 @@ static func _sprig_spec(species: int, lod: int) -> Dictionary:
 			c["stem_r"] = 0.010
 			c["stem_droop"] = 0.30
 			c["leaves"] = 5
+	var card: Dictionary = FloraSpecies.card_spec(species, lod)
+	if not card.is_empty():
+		c["card"] = card
+		return c
 	if not full:
 		# MID trades leaf COUNT for leaf SIZE. Past 26 m the eye is reading silhouette
 		# fill, not shape, so a fifth as many blades at 2.25x holds the crown together for
@@ -655,13 +664,26 @@ static func _sprig_spec(species: int, lod: int) -> Dictionary:
 	return c
 
 
+## Cluster counts were tuned for six-leaf sprigs; a card cluster covers more, so a species
+## scales them (`count_mul` in its card spec) instead of every builder being retuned.
+static func _count_for(spec: Dictionary, count: int) -> int:
+	if not spec.has("card"):
+		return count
+	return maxi(1, int(round(float(count) * float(spec.card.get("count_mul", 1.0)))))
+
+
 ## Plant one sprig so that its LEAVES land on the canopy surface and its twig is buried
 ## behind them: the base is pulled back along the growth direction by half the twig.
-static func _plant_sprig(s: Surf, rng: RandomNumberGenerator, at: Vector3, grow: Vector3, spec: Dictionary, flex: float, ao: float) -> void:
+static func _plant_sprig(
+	s: Surf, rng: RandomNumberGenerator, at: Vector3, grow: Vector3, spec: Dictionary, flex: float, ao: float, hub := Vector3.INF
+) -> void:
 	var g: Vector3 = grow
 	if g.length_squared() < 1e-8:
 		g = Vector3.UP
 	g = g.normalized()
+	if spec.has("card"):
+		FloraCards.cluster(s, rng, at, g, hub if hub.is_finite() else at - g, spec.card, flex, ao)
+		return
 	var side := g.cross(Vector3.UP)
 	if side.length_squared() < 1e-8:
 		side = g.cross(Vector3.RIGHT)
@@ -688,7 +710,7 @@ static func _sprig_blob(
 	droop: float,
 	flex: float
 ) -> void:
-	for i in range(count):
+	for i in range(_count_for(spec, count)):
 		var dir := Vector3(rng.randfn(0.0, 1.0), rng.randfn(0.0, 0.75), rng.randfn(0.0, 1.0))
 		if dir.length_squared() < 1e-6:
 			dir = Vector3.UP
@@ -698,7 +720,7 @@ static func _sprig_blob(
 			out = Vector3.UP
 		var grow := (out.normalized() + Vector3.DOWN * droop).normalized()
 		var depth: float = clampf((p - hub).length() / maxf(radius * 2.4, 0.6), 0.0, 1.0)
-		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.06, 0.10), 0.0, 1.0), 0.50 + 0.50 * depth)
+		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.06, 0.10), 0.0, 1.0), 0.50 + 0.50 * depth, hub)
 
 
 # --- Recursive limb --------------------------------------------------------
@@ -797,7 +819,7 @@ static func _canopy_shell(
 	flex: float,
 	droop: float
 ) -> void:
-	for i in range(count):
+	for i in range(_count_for(spec, count)):
 		var d := Vector3(rng.randfn(0.0, 1.0), rng.randfn(0.0, 1.0) * 0.8 + y_lift, rng.randfn(0.0, 1.0))
 		if d.length_squared() < 1e-6:
 			d = Vector3.UP
@@ -822,7 +844,7 @@ static func _canopy_shell(
 		# 0.26 AO on top. Photographed from underneath they came out at luminance 5-10:
 		# black paper. The shadow is doing the job the baked term used to fake.
 		var ao: float = clampf(0.44 + 0.56 * (1.0 - (1.0 - rr) / maxf(thick, 0.01)) + d.y * 0.15, 0.0, 1.0)
-		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.08, 0.08), 0.0, 1.0), ao)
+		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.08, 0.08), 0.0, 1.0), ao, hub)
 
 
 static func _build_banyan(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, variant: int, lod: int) -> void:
@@ -1269,7 +1291,7 @@ static func _build_bush(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, vari
 		if out.length_squared() < 1e-6:
 			out = Vector3.UP
 		var grow := (out.normalized() + Vector3.UP * 0.55 + Vector3(0, rng.randf_range(-0.3, 0.3), 0)).normalized()
-		_plant_sprig(leaf, rng, p, grow, spec, clampf(0.45 + yy / h * 0.5, 0.0, 1.0), clampf(0.35 + yy / h * 0.65, 0.0, 1.0))
+		_plant_sprig(leaf, rng, p, grow, spec, clampf(0.45 + yy / h * 0.5, 0.0, 1.0), clampf(0.35 + yy / h * 0.65, 0.0, 1.0), hub)
 
 
 static func _build_rock(bark: Surf, rng: RandomNumberGenerator, variant: int, lod: int) -> void:
@@ -1376,6 +1398,14 @@ static func _build_far(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, speci
 			var i3 := bark.vert(-right + Vector3(0, trunk_top, 0), nrm, rn, hi, Vector2(0, 0))
 			bark.quad(i0, i1, i2, i3, nrm)
 
+	if cr > 0.0 and FloraSpecies.has_cards(species):
+		# FAR is the same primitive as the rest of the crown, bigger and flat: a few dozen
+		# big clusters on the crown ellipsoid. It used to be three crossed picture-quads,
+		# which read as a different KIND of tree to the MID mesh it took over from.
+		var fs := _sprig_spec(species, Lod.FAR)
+		var n_far: int = 34 if species == Species.BANYAN else 20
+		_canopy_shell(leaf, rng, Vector3(0, cy, 0), cr * 0.86, ch * 0.9, n_far, fs, 0.45, 0.1, 0.6, 0.2)
+		return
 	if cr > 0.0:
 		# Resized per species when the canopies became sprigs.
 		#
