@@ -11,7 +11,9 @@ extends Node
 ## detail on (measured 1872 to 2040 over two runs, so about 12 per cent headroom), and the
 ## most the level of detail may leave of the cost without it (measured 72 to 74 per cent).
 const VILLAGE_DRAW_BUDGET := 2300
-const VILLAGE_LOD_MAX_SHARE := 0.85
+## With level of detail on, the villagers may cost at most this share of what they cost
+## with it off (their cost is the scene's draws minus the draws with them hidden).
+const VILLAGER_LOD_MAX_SHARE := 0.5
 
 var game: Game
 var _village_fails: Array[String] = []
@@ -160,6 +162,11 @@ func _run() -> void:
 ## Measured 2026-11-13 at the High tier, two runs: hidden 1481 to 1662, off 2518 to 2788,
 ## on 1813 to 2040, so the 14 villagers cost about 75 draws each without level of detail
 ## and about 25 with it.
+## Measured again 2026-12-21 with the cast models (two surfaces each): from the south hidden
+## 1752, off 1956, on 1821, so the 18 villagers cost about 11 draws each without level of
+## detail and about 4 with it. They are now a tenth of the scene, not a third, so the saving
+## is asserted on the villagers' own cost (it was a share of the whole scene, which the
+## cheaper villagers can no longer move by 15%).
 func _village_draws() -> void:
 	var p := game.player
 	var v := Vector2(WorldMap.P_VILLAGE.x, WorldMap.P_VILLAGE.y)
@@ -180,8 +187,10 @@ func _village_draws() -> void:
 		var off := await _avg_draws(false, false)
 		var on := await _avg_draws(true, false)
 		print("  %-15s villagers hidden %5.0f   lod off %5.0f   lod on %5.0f   (near/mid/far %s)" % [spot[0], hidden, off, on, _lod_census()])
-		if on > off * VILLAGE_LOD_MAX_SHARE:
-			_village_fails.append("%s: level of detail saved too little (%.0f draws on, %.0f off)" % [spot[0], on, off])
+		if on - hidden > (off - hidden) * VILLAGER_LOD_MAX_SHARE:
+			_village_fails.append(
+				"%s: level of detail saved too little (villagers cost %.0f draws on, %.0f off)" % [spot[0], on - hidden, off - hidden]
+			)
 		if on > VILLAGE_DRAW_BUDGET:
 			_village_fails.append("%s: %.0f draw calls is over the village budget of %d" % [spot[0], on, VILLAGE_DRAW_BUDGET])
 		cam.queue_free()
