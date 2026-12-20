@@ -108,7 +108,7 @@ func _ready() -> void:
 		rig
 		. configure(
 			{
-				"model": "king",
+				"model": "rama",
 				"seed": 11,
 				"skin": "skin_warm",
 				"skin_tint": Color(0.55, 0.72, 0.92),
