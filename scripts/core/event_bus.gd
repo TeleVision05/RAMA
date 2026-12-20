@@ -34,6 +34,8 @@ signal quest_objective_completed(quest_id: String, objective_id: String)
 signal quest_completed(id: String)
 signal dialogue_started(speaker: String, node_id: String)
 signal dialogue_ended
+## A conversation was thrown away (a load or a new game), not finished: it earns nothing.
+signal dialogue_aborted
 signal notify(title: String, body: String, kind: String)
 
 # --- system ---------------------------------------------------------------

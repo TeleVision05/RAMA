@@ -340,8 +340,19 @@ func _on_phase(phase: String) -> void:
 # ===========================================================================
 #  Save / load / death
 # ===========================================================================
+## A conversation or a directed scene is running. Its choices apply their effects at
+## once and its quest step only at the last line, so a save taken in the middle would
+## hold half of a scene.
+func conversation_open() -> bool:
+	var dlg := DialogueSystem.get_instance()
+	return dlg != null and dlg.is_active()
+
+
 ## Write the live world into GameState, then persist it.
 func save_game(slot: int) -> bool:
+	if conversation_open():
+		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before saving.", "info")
+		return false
 	GameState.player_position = player.global_position
 	GameState.player_yaw = player.facing_yaw
 	GameState.time_of_day = world.sky.time_of_day
@@ -357,6 +368,9 @@ func save_game(slot: int) -> bool:
 
 ## Restore a slot into the LIVE world: position, time, and every system's state.
 func load_game(slot: int) -> bool:
+	if conversation_open():
+		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before loading.", "info")
+		return false
 	if not GameState.load_from_slot(slot):
 		EventBus.notify.emit("Could not load", GameState.last_load_message, "warn")
 		return false
@@ -368,6 +382,13 @@ func load_game(slot: int) -> bool:
 
 ## Push GameState onto the running world. Called after a load and after a new game.
 func apply_state() -> void:
+	# Whatever conversation or scene is open belongs to the world being replaced; left
+	# running it would write its remaining choices and quest steps into the new one.
+	var dlg := DialogueSystem.get_instance()
+	if dlg != null and dlg.is_active():
+		dlg.abort()
+	if story and story.has_method("state_replaced"):
+		story.state_replaced()
 	var p := GameState.player_position
 	if p == Vector3.ZERO or not world.map.in_bounds(p.x, p.z):
 		p = _spawn

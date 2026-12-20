@@ -26,3 +26,36 @@ static func route_target(route: Array, check: Callable) -> String:
 		if check.call((r as Dictionary).get("condition", null)):
 			return String((r as Dictionary).get("next", ""))
 	return ""
+
+
+## What a picked option does. A pick that records a choice (`choice:<id>:<option>`) does
+## its effects once, whatever route brings the player back to it: when that choice is
+## already in the log, only the steps that are safe to repeat still run (quest progress and
+## flags), so a loaded save, a replayed scene or a hub cannot pay a reward twice.
+const REPEATABLE: Array = ["quest_advance", "quest_start", "quest_complete", "flag"]
+
+
+static func pick_action(action: Variant) -> Variant:
+	var items: Array = action if action is Array else [action]
+	var cid := ""
+	for a in items:
+		var p := String(a).split(":")
+		if p[0] == "choice" and p.size() > 2:
+			cid = p[1]
+	if cid == "" or not StoryState.has_choice(cid):
+		return action
+	return items.filter(func(a): return REPEATABLE.has(String(a).split(":")[0]))
+
+
+## Does a stored flag value count as "set"? (false, 0, "" and "false" do not.)
+static func truthy(v: Variant) -> bool:
+	match typeof(v):
+		TYPE_NIL:
+			return false
+		TYPE_BOOL:
+			return v
+		TYPE_INT, TYPE_FLOAT:
+			return absf(float(v)) > 0.0001
+		TYPE_STRING:
+			return String(v) != "" and String(v) != "false"
+	return v != null
