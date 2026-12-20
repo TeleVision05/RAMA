@@ -20,15 +20,15 @@ static func quests() -> Dictionary:
 	)
 	out["q_trial_agastya"] = _trial("Agastya's Trial", "Agastya", "agastya", "Hear Agastya's trial of the bow", "shot_a")
 	out["q_errand_jars"] = _errand(
-		"A Jar for the Road", "Ghatikara the potter wants a water jar carried to a stranger on the paddy road.", "potter",
+		"A Jar for the Road", "Ghatikara the potter wants a water jar carried to a stranger on the paddy road.", "ghatikara",
 		"Take the water jar to the roadside by the paddy fields", WorldMap.P_FIELDS, "sc_free_water", {"items": {"arrow_bundle": 1}}
 	)
 	out["q_errand_nets"] = _errand(
-		"Kevat's Fish", "Kevat the fisherman has fish to send to the crossing, where a hungry family waits.", "fisherman",
+		"Kevat's Fish", "Kevat the fisherman has fish to send to the crossing, where a hungry family waits.", "kevat",
 		"Carry Kevat's fish to the crossing", WorldMap.P_FORD, "sc_free_fish", {"items": {"healing_salve": 1}}
 	)
 	out["q_errand_boundary"] = _errand(
-		"The Boundary Stone", "Two farmers quarrel over a boundary stone, and Halin asks Rama to settle it fairly.", "farmer",
+		"The Boundary Stone", "Two farmers quarrel over a boundary stone, and Halin asks Rama to settle it fairly.", "halin",
 		"Judge the quarrel at the boundary stone", WorldMap.P_FIELDS + Vector2(24.0, 10.0), "sc_free_boundary", {"items": {"mango": 2}}
 	)
 	return out

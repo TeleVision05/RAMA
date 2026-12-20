@@ -206,6 +206,23 @@ static func _quests() -> Array:
 	return out
 
 
+## Every talk step in every quest names an NPC that is really in the world. `npc_ids` is
+## what the running world spawned: quest_system matches notify_talk() against NPC ids, so a
+## conversation id in its place can never fire. Directed scenes use pseudo targets and are
+## skipped; they never count as talking to anyone.
+static func talk_target_problems(npc_ids: Array) -> Array:
+	var out: Array = []
+	for qid in QuestData.quest_ids():
+		var q := QuestData.quest(String(qid))
+		for o in q.objectives:
+			var oo: Quest.Objective = o
+			if oo.kind_name() != "talk_to" or oo.scene != "":
+				continue
+			if not npc_ids.has(oo.target):
+				out.append("quest %s/%s: no NPC with id %s exists to talk to" % [qid, oo.id, oo.target])
+	return out
+
+
 static func _scene_advances(scene: String, qid: String, oid: String) -> bool:
 	var nodes: Dictionary = DialogueData.tree(scene).get("nodes", {})
 	var want := "quest_advance:%s:%s" % [qid, oid]

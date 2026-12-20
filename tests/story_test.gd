@@ -208,6 +208,11 @@ func _playthrough(mode: String) -> Dictionary:
 	await get_tree().process_frame
 	game.player.lock_input(true)
 	var qs: Node = game.quests
+	var npc_ids: Array = get_tree().get_nodes_in_group("npc").map(func(n): return String(n.get("id")))
+	var talk_problems := StoryValidate.talk_target_problems(npc_ids)
+	for t in talk_problems:
+		print("      " + String(t))
+	ok("every talk step names an NPC that exists (%s)" % mode, talk_problems.is_empty() and npc_ids.size() >= 12, str(npc_ids.size()))
 	# The telling opens the way a player opens it: by speaking to Vishvamitra.
 	await _converse("vishvamitra", mode)
 	qs.notify_talk("vishvamitra")
@@ -275,13 +280,25 @@ func _do(qs: Node, qid: String, o: Quest.Objective, mode: String) -> void:
 	elif o.scene != "":
 		await _converse(o.scene, mode)
 	elif k == "talk_to":
-		await _converse(o.target, mode)
-		qs.notify_talk(o.target)
+		var who := _npc_node(o.target)
+		ok("%s/%s: %s is in the world" % [qid, o.id, o.target], who != null)
+		if who != null:
+			await _converse(String(who.get("dialogue_id")), mode)
+			qs.notify_talk(String(who.get("id")))
 	elif k == "interact":
 		qs.notify_interact(o.target)
 	else:
 		qs.advance_quest(qid, o.id, o.count)
 	ok("%s/%s done (%s)" % [qid, o.id, mode], qs.objective_done(qid, o.id))
+
+
+## The NPC the world really spawned under this id: a talk step is met by talking to it, in
+## the conversation it really has.
+func _npc_node(npc_id: String) -> Node:
+	for n in get_tree().get_nodes_in_group("npc"):
+		if String(n.get("id")) == npc_id:
+			return n
+	return null
 
 
 func _converse(tree_id: String, mode: String) -> void:
