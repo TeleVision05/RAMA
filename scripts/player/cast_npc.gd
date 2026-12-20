@@ -30,6 +30,12 @@ const NAMED := {
 	"vali": "vali",
 	"angada": "angada",
 	"vibhishana": "vibhishana",
+	"anasuya": "tapasvini",
+	"shabari": "tapasvini",
+	"sutikshna": "rishi",
+	"vamadeva": "rishi",
+	"jatayu": "vanara_b",
+	"vanara": "vanara",
 	"ila": "villager_f_b",
 	"puru": "villager_m_b",
 }
@@ -54,11 +60,13 @@ const BY_ROLE := {
 static func cast_for(given: String, npc_id: String, display_name: String, role: String, seed_v: int) -> String:
 	if given != "" and HumanoidModel.exists(given):
 		return given
-	var lowered := (npc_id + " " + display_name).to_lower()
-	for key: String in NAMED:
-		if npc_id.to_lower() == key or lowered.contains(key):
-			if HumanoidModel.exists(NAMED[key]):
-				return NAMED[key]
+	# Whole words only: "vali" must not match inside "Ratnavali".
+	var words: Array = [npc_id.to_lower()]
+	for w in display_name.to_lower().replace("(", " ").replace(")", " ").split(" ", false):
+		words.append(w)
+	for w: String in words:
+		if NAMED.has(w) and HumanoidModel.exists(NAMED[w]):
+			return NAMED[w]
 	var pool: Array = BY_ROLE.get(role, TOWNSFOLK)
 	var pick: String = pool[absi(seed_v) % pool.size()]
 	return pick if HumanoidModel.exists(pick) else TOWNSFOLK[absi(seed_v) % TOWNSFOLK.size()]

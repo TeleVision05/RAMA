@@ -43,8 +43,12 @@ static func pose_bow(rig: Node3D, bow: Node3D, aim_w: float, charge: float) -> v
 	if bow == null or not bow.visible:
 		return
 	var parent := bow.get_parent() as Node3D
-	var carried: Basis = parent.global_basis.orthonormalized()
-	var out: Basis = carried
+	# Carried: the stave upright, leaning a little forward, belly forward, so the bow
+	# hangs from the fist the way a person holds it between shots.
+	var fwd: Vector3 = -rig.global_basis.z
+	var stave: Vector3 = (Vector3.UP * 0.94 + fwd * 0.34).normalized()
+	var belly: Vector3 = (fwd - stave * fwd.dot(stave)).normalized()
+	var out := Basis(stave.cross(belly).normalized(), stave, belly).orthonormalized()
 	if aim_w > 0.02:
 		var f: Vector3 = (rig.get("aim_dir") as Vector3).normalized()
 		var right: Vector3 = f.cross(Vector3.UP)
@@ -52,7 +56,7 @@ static func pose_bow(rig: Node3D, bow: Node3D, aim_w: float, charge: float) -> v
 			right = right.normalized()
 			var up: Vector3 = right.cross(f).normalized()
 			var aimed := Basis(up.cross(f).normalized(), up, f).orthonormalized()
-			out = carried.slerp(aimed, clampf(aim_w, 0.0, 1.0))
+			out = out.slerp(aimed, clampf(aim_w, 0.0, 1.0))
 	bow.global_basis = out * Basis.from_scale(parent.global_basis.get_scale() * bow.scale)
 	_pull_string(rig, bow, charge)
 

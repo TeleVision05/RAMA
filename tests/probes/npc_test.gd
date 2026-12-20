@@ -151,6 +151,13 @@ const NAMED_MODELS := {
 	"bharata": "bharata",
 	"hanuman": "hanuman",
 	"agastya": "agastya",
+	"guha": "guha",
+	"vasishtha": "vasishtha",
+	"sugriva": "sugriva",
+	"vibhishana": "vibhishana",
+	"anasuya": "tapasvini",
+	"shabari": "tapasvini",
+	"sutikshna": "rishi",
 }
 
 
