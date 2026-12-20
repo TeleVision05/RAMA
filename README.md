@@ -14,7 +14,7 @@ Not everything is generated in GDScript any more. As of 2026-12-21:
 |---|---|---|
 | Characters: every human, vanara and rakshasa (46 rigged models) | Blender scripts on a body from MPFB2 (MakeHuman for Blender); dress cut from the body by script; vanara and rakshasa head reshaping; fur painted into the vanara body; one shared skeleton; two draw calls per character | `tools/assets/cast/` builds `assets/models/cast/*.glb` |
 | Animation: 60 clips and two hand-grip poses in one library | Quaternius Universal Animation Library 1 and 2 and KayKit Character Animations, retargeted offline onto the shared skeleton | `tools/assets/retarget_anims.py`, `tools/assets/build_anim_library.sh` build `assets/models/cast/anim_library.glb` |
-| Buildings and props: 39 models | Blender Python scripts, one per prop, in the timber, thatch and brick vocabulary of the Bharhut and Sanchi reliefs | `tools/assets/props/` builds `assets/models/props/*.glb`; `scripts/world/prop_library.gd` loads them; `scripts/world/village_builder.gd` lays out the village |
+| Buildings and props: 70 models | Blender Python scripts in the timber, thatch and brick vocabulary of the Bharhut and Sanchi reliefs | `tools/assets/props/` builds `assets/models/props/*.glb`; `scripts/world/prop_library.gd` loads them; `village_builder.gd` lays out the village; `story_plan*.gd` and `story_sets*.gd` place the ten story sets |
 | Forest | Leaf-cluster card canopies in GDScript, with atlases from a Python script; nine Indian species added to the original seven | `scripts/world/flora_*.gd`, `tools/assets/flora/gen_leaf_cards.py` |
 | Terrain, water, sky, wildlife, monuments and shrines, weapons | Generated as meshes in GDScript | `scripts/world/`, `scripts/ai/`, `scripts/quest/interactables.gd` |
 | Textures, sound effects, ambience and music | Synthesised in Python | `tools/gen_*.py` |
@@ -38,13 +38,15 @@ fuller account. [assets/CREDITS.md](assets/CREDITS.md) lists what ships and unde
 licence: project code and generated assets are MIT, the MakeHuman bodies and textures and the
 Quaternius and KayKit clips are CC0.
 
-**Status (2026-12-21): work in progress on branch `overhaul/v2-assets-and-story`, not yet
-re-verified as a whole.** The test gate (`tools/run_tests.sh`) has 22 suites, 18 headless and 4
-that need a renderer; see the latest gate run for the result, and see
-[Known gaps](#known-gaps). Frame rates have not been re-measured since the characters,
-buildings and forest were replaced, so this file quotes none; they need a run on a quiet
-machine. A further pass that places story sets and replaces the hilltop stone tower temple and
-the ruins is in progress on another branch and is not merged. See [ROADMAP.md](ROADMAP.md).
+**Status (2026-12-21): branch `overhaul/v2-assets-and-story`, gate green at `1f478b1`.** The
+full gate (`tools/run_tests.sh`, 23 suites: 19 headless and 4 that need a renderer) ended
+`== ALL PASS: 23 pass ==` on that commit on 2026-12-21 (`build/final_gate.log` in the main
+checkout). Its `perf` suite reported a mean of 23.65 ms (42 fps) with the worst leg, the
+badlands, at 26.26 ms (38 fps), on a machine under load (load average 4.7, CPU frame times, the
+GPU column reads 0 off-screen), so treat the frame rate as indicative only. Not verified:
+nobody has played the story through by hand; the story sets were checked from fixed cameras, not
+by walking each one; frame rate was not measured on an idle machine. See [Known gaps](#known-gaps)
+and [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -144,8 +146,8 @@ its Prana (0, 18, 18, 20 and 40), and a shot with too little Prana falls back to
 ## Test
 
 ```bash
-tools/run_tests.sh                              # the full 22-suite gate; quiet: no window, no focus, no sound
-tools/run_tests.sh --headless-only              # the 18 suites that need no renderer (what CI runs)
+tools/run_tests.sh                              # the full 23-suite gate; quiet: no window, no focus, no sound
+tools/run_tests.sh --headless-only              # the 19 suites that need no renderer (what CI runs)
 tools/run_tests.sh --fast                       # the seven few-second suites (the pre-commit hook)
 tools/run_tests.sh quests ui                    # just these suites; logs in build/test-logs/
 tools/gd.sh scene res://scenes/playtest.tscn    # drives the game, asserts movement + combat
@@ -154,7 +156,7 @@ tools/gd.sh test tests/bake_map_test.gd         # world sanity + top-down map re
 tools/gd.sh test tests/terrain_test.gd          # meshing, LODs, triangle budget
 ```
 
-Counted from `tools/gate_suites.py` on 2026-12-21: 22 suites; 18 headless; 4 render suites
+Counted from `tools/gate_suites.py` on 2026-12-21: 23 suites; 19 headless; 4 render suites
 (`quests`, `perf`, `accept`, `ui`); 7 fast (`parse`, `input`, `assets`, `solids`, `meshkit`,
 `npclod`, `audio`). Render harnesses write PNGs to `build/screenshots/` so results can be looked
 at rather than assumed.
@@ -163,17 +165,26 @@ at rather than assumed.
 
 Each item was checked against the code on 2026-12-21 unless it says otherwise.
 
-- **Frame rate not re-measured.** The old figures predate the new characters, buildings and
-  forest. `perf` needs a run with nothing else on the machine.
+- **Frame rate only indicative.** The 2026-12-21 run above was under load. `perf` needs a run
+  with nothing else on the machine.
+- **Story sets checked from fixed cameras only.** Nobody has walked each of the ten. The Ashoka
+  grove's brick plinth shows a thin gap on its downhill edge.
 - **The story has not been played end to end by a person.** `story` and `quests` drive it by
   script; nobody has read it through in the game.
 - **Nobody sits.** The clips exist (`sit`, `sit_talk`), but `scripts/ai/npc.gd:761` calls
   `CastNpc.action_for` with `seated` set to `false`.
 - **No ragdoll.** There is no ragdoll code in `scripts/`.
-- **Huts have no interiors.** No interior spaces are authored in `scripts/` or `tools/assets/props/`.
-- **Walk and run feet.** The driver scales a clip's rate to the ground speed, clamped
-  (`scripts/player/cast_driver.gd`), so foot speed can differ from ground speed near the
-  walk-to-run switch. Not measured in this pass.
+- **Hut interiors are not modelled.** The doorways are open (`tools/assets/props/make_hut_*.py`)
+  but no furnished interior is authored.
+- **Sprint feet run about 10% fast.** Playback rate goes through one path in `HumanoidModel`;
+  `tests/cast_test.gd` measures the planted foot at 2.15 m/s for a 2.15 m/s walk, 5.07 at a
+  5.10 run and 8.82 at an 8.00 sprint (as reported by the 2026-12-21 review; not re-run here).
+- **The sword-ready stance is a wide crouch.**
+- **A shrugged-off hit still flinches a beast** (`hurt_amount` in `scripts/ai/beast_rig.gd`).
+- **Some anachronistic materials remain.** The sabha, torana, tree shrine and vedika use
+  sandstone-coloured materials, `arch_mats.gd` still has "carved" stone materials and
+  flagstones, and the milestone has a carved cap, none of which fit the timber and brick
+  vocabulary.
 - **Vanara faces are still close to human.** Head reshaping in `tools/assets/cast/species.py`
   stays near the human body by design; not reviewed in renders in this pass.
 - **Hunyuan3D textures and TRELLIS.2** are not usable (see the table above); nothing ships from them.
