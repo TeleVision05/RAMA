@@ -44,6 +44,9 @@ func _run() -> void:
 	_check_corpse()
 	_check_air()
 	_check_rates()
+	_check_death_releases()
+	_check_restart_one_shot()
+	await _check_enemy_rules()
 	await _check_camera()
 	print("\nRESULT: " + ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
@@ -368,3 +371,81 @@ func _check_camera() -> void:
 		print("[camera] %-26s camera at %s, %d overlaps" % [name, cam.cam.global_position.snapped(Vector3(0.01, 0.01, 0.01)), hits.size()])
 		_expect(hits.is_empty(), "camera (%s) is inside geometry" % name)
 		root.queue_free()
+
+
+# --- review fixes, round three ---------------------------------------------------------------
+## Dying while aiming or acting: the bow pose and the upper-body layer go at once, and a
+## revived body does not raise the bow again for the half second the weight would take.
+func _check_death_releases() -> void:
+	var rig := _fresh()
+	var st := {"speed": 3.0, "on_floor": true, "draw_time": 0.8}
+	rig.aim_weight = 1.0
+	_anim(rig, st, 60)
+	var drv: CastDriver = rig._cast.driver
+	_expect(drv._aim_on, "setup: the bow should be up before the death")
+	rig.dead_amount = 1.0
+	_anim(rig, st, 2)
+	_expect(not drv._aim_on, "a dead body is not aiming")
+	_expect(rig.aim_weight == 0.0, "a dead body's aim weight is cleared (%.2f)" % rig.aim_weight)
+	_expect(drv.upper == null or not drv.upper.is_playing(), "the upper-body layer must not play over the death clip")
+	rig.dead_amount = 0.0
+	var got := _anim(rig, {"speed": 0.0, "on_floor": true, "draw_time": 0.8}, 6)
+	_expect(not got.begins_with("bow"), "a revived body must not hold the bow pose (playing %s)" % got)
+
+
+## Asking for the clip that is already playing starts it again from the top, through
+## play() alone: the player is never stopped, so there is no moment with no clip.
+func _check_restart_one_shot() -> void:
+	var rig := _fresh()
+	var m: HumanoidModel = rig.humanoid_model
+	m.play_once("melee_slash", 0.1, 1.0)
+	m.anim_player.advance(0.4)
+	var pos_before := m.anim_player.current_animation_position
+	var seen: Array = []
+	var watch := func(clip: String): seen.append(clip)
+	m.anim_player.current_animation_changed.connect(watch)
+	m.play_once("melee_slash", 0.1, 1.0)
+	m.anim_player.current_animation_changed.disconnect(watch)
+	_expect(pos_before > 0.3, "setup: the clip should be under way (%.2f)" % pos_before)
+	_expect(m.anim_player.current_animation == "melee_slash", "the clip is still the current one")
+	_expect(m.anim_player.current_animation_position < 0.05, "it restarts at 0 (%.2f)" % m.anim_player.current_animation_position)
+	_expect(not seen.has(""), "the player never held no clip (it reported %s)" % [seen])
+
+
+## The enemy rules from the cast review, tested on a real Enemy (not edited here).
+func _check_enemy_rules() -> void:
+	var e := Enemy.new()
+	add_child(e)
+	e.set_process(false)  # the test drives it by hand; it has no map to walk on
+	e.set_physics_process(false)
+	e.setup(EnemyTypes.Kind.WARRIOR, null, Vector3.ZERO, 7)
+	e.build_visual()
+	_expect(e.rig != null, "setup: the warrior has a rig")
+	if e.rig == null:
+		return
+	e.rig.ground_fn = func(_x: float, _z: float) -> float: return 0.0
+	e.health = 100000.0
+	e.max_health = 100000.0
+	e.state = Enemy.St.ATTACK
+	e.rig.attack_swing = 0.3
+	var st := {"speed": 0.0, "on_floor": true, "windup": 0.2}
+	var clip := _anim(e.rig, st, 4)
+	_expect(clip.begins_with("melee"), "setup: the swing clip is playing (%s)" % clip)
+	var poise := float(e.def.poise)
+	e.take_damage(poise * 1.2, null, Vector3.ZERO, false)
+	_expect(e.state == Enemy.St.ATTACK, "a hit between poise and 1.6 poise during a swing does not stagger")
+	_expect(e.rig.hurt_amount == 0.0, "and the body does not flinch (hurt_amount %.2f)" % e.rig.hurt_amount)
+	_expect(_anim(e.rig, st, 3).begins_with("melee"), "so the swing clip keeps playing")
+	e.take_damage(poise * 1.7, null, Vector3.ZERO, false)
+	_expect(e.state == Enemy.St.HURT and e.rig.hurt_amount > 0.0, "a heavier hit still staggers")
+	e.queue_free()
+	var a := Enemy.new()
+	add_child(a)
+	a.set_process(false)
+	a.set_physics_process(false)
+	a.setup(EnemyTypes.Kind.ARCHER, null, Vector3.ZERO, 9)
+	a.state = Enemy.St.ATTACK
+	a._aim_w = 0.8
+	a._enter(Enemy.St.HURT)
+	_expect(a._aim_w == 0.0, "an archer interrupted in its wind-up lowers the bow (%.2f)" % a._aim_w)
+	a.queue_free()

@@ -20,6 +20,9 @@ static func run(t: Node) -> void:
 	await _frames(t, 2)
 	t.game.player.lock_input(true)
 	await _chain(t)
+	await _title_screen(t)
+	await _clock(t)
+	await _death_screen_load(t)
 	await _conversation_and_saves(t)
 	await _repeatables(t)
 	await _scenes(t)
@@ -106,6 +109,153 @@ static func _chain(t: Node) -> void:
 	_ok("loading again changes nothing", qs.active_quests() == before)
 	_load(t, _done_quests(["q_bala_kanda", "q_ayodhya_kanda", "q_aranya_kanda", "q_kishkindha_kanda", "q_sundara_kanda", "q_yuddha_kanda"]), 4)
 	_ok("a finished telling opens nothing", qs.active_quests().is_empty(), str(qs.active_quests()))
+
+
+# --- Continue and Load from the title screen -----------------------------------------------------
+## The title screen builds a fresh Game and hands it the loaded state. It must get the whole
+## restore a load during play does, so the chain of kandas is reconciled there too.
+static func _title_screen(t: Node) -> void:
+	GameState.reset()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	d["version"] = 3
+	d.erase("story")
+	d.erase("max_arrows")
+	d["quests"] = _done_quests(["q_bala_kanda", "q_ayodhya_kanda"])
+	_ok("the title screen's save is accepted", GameState.from_dict(d))
+	var fresh := Game.new()
+	t.add_child(fresh)
+	await _frames(t, 2)
+	MainMenu.restore_into(fresh)
+	var aranya: String = fresh.quests.state_of("q_aranya_kanda")
+	_ok("Continue opens Aranya for a save that stalled before it", fresh.quests.is_active("q_aranya_kanda"), aranya)
+	fresh.free()
+	await _frames(t, 1)
+
+
+# --- the in-game day --------------------------------------------------------------------------
+static func _run_clock(t: Node, sky: Node, from_hour: float, frames: int) -> void:
+	sky.set_time(from_hour)
+	sky.time_scale = 600.0
+	await _frames(t, frames)
+	sky.time_scale = 1.0
+
+
+static func _clock(t: Node) -> void:
+	var game: Game = t.game
+	var sky: Node = game.world.sky
+	GameState.reset()
+	game.apply_state()
+	_ok("a new game is day 1", GameState.day == 1)
+	await _frames(t, 3)
+	_ok("the day does not move without midnight", GameState.day == 1)
+	await _run_clock(t, sky, 23.9, 12)
+	_ok("the real clock passing midnight adds one day", GameState.day == 2, str(GameState.day))
+	await _frames(t, 20)
+	_ok("and only one", GameState.day == 2, str(GameState.day))
+	sky.set_time(22.0)
+	await _frames(t, 2)
+	sky.set_time(fposmod(22.0 + 3.0, 24.0))
+	await _frames(t, 2)
+	_ok("skipping across midnight with the time key counts it", GameState.day == 3, str(GameState.day))
+	sky.set_time(10.0)
+	await _frames(t, 2)
+	_ok("a jump forward that stays in the day does not", GameState.day == 3, str(GameState.day))
+	var save: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	save["time_of_day"] = 2.0
+	save["day"] = 5
+	sky.set_time(23.0)
+	await _frames(t, 2)
+	GameState.from_dict(save)
+	game.apply_state()
+	await _frames(t, 3)
+	_ok("a load from 23:00 into a save made at 02:00 is not a midnight", GameState.day == 5, str(GameState.day))
+	await _sita_after_midnight(t, sky)
+	await _second_forest_day(t, sky)
+
+
+static func _sita_after_midnight(t: Node, sky: Node) -> void:
+	var d := DialogueSystem.instance(t.game)
+	GameState.reset()
+	t.game.apply_state()
+	GameState.quests["q_aranya_kanda"] = {"state": "active", "objectives": {}}
+	d.start("sita")
+	_ok("Sita offers a forest day", d.current_node_id == "fp_day_offer", d.current_node_id)
+	d.cancel()
+	d.start("sita")
+	_ok("not twice on one day", d.current_node_id != "fp_day_offer", d.current_node_id)
+	d.cancel()
+	await _run_clock(t, sky, 23.9, 12)
+	d.start("sita")
+	_ok("but again after a real midnight", d.current_node_id == "fp_day_offer", "%s, day %d" % [d.current_node_id, GameState.day])
+	d.cancel()
+
+
+## There are exactly as many gathering spots as one forest day asks for, each usable once a
+## day, so a second run can only be done after a midnight, and then it can.
+static func _second_forest_day(t: Node, sky: Node) -> void:
+	var qs: Node = t.game.quests
+	GameState.reset()
+	t.game.apply_state()
+	_ok("the first forest day starts", qs.start_quest("q_forest_day"))
+	var spots := t.get_tree().get_nodes_in_group("interactable").filter(func(n): return n is GatherSpot)
+	_ok("there are ten gathering spots", spots.size() == 10, str(spots.size()))
+	_gather_all(spots)
+	for o in QuestData.quest("q_forest_day").objectives:
+		if o.kind_name() == "collect":
+			_ok("run 1 gathers %s" % o.id, qs.objective_done("q_forest_day", o.id))
+	qs.advance_quest("q_forest_day", "report")
+	_ok("the first run completes", qs.is_complete("q_forest_day"))
+	for item in ["forest_fruit", "forest_roots", "firewood", "water_jar"]:
+		GameState.remove_item(item, GameState.item_count(item))
+	_ok("the second run can start", qs.start_quest("q_forest_day"))
+	_gather_all(spots)
+	_ok("the same day offers nothing more", not qs.objective_done("q_forest_day", "fruit"))
+	await _run_clock(t, sky, 23.9, 12)
+	_gather_all(spots)
+	var all_done := true
+	for o in QuestData.quest("q_forest_day").objectives:
+		if o.kind_name() == "collect" and not qs.objective_done("q_forest_day", o.id):
+			all_done = false
+	_ok("after midnight a second run can be completed", all_done)
+
+
+static func _gather_all(spots: Array) -> void:
+	for spot in spots:
+		if spot.can_interact(null):
+			spot.interact(null)
+
+
+# --- loading from the death screen ------------------------------------------------------------
+static func _death_screen_load(t: Node) -> void:
+	var game: Game = t.game
+	GameState.reset()
+	game.apply_state()
+	var here: Vector3 = game.spawn_point() + Vector3(6.0, 0.0, 6.0)
+	here.y = game.world.map.height_at(here.x, here.z) + 0.2
+	game.player.global_position = here
+	GameState.set_flag("respawn_point", [game.spawn_point().x + 60.0, game.spawn_point().y, game.spawn_point().z])
+	_ok("a clean slot saves", game.save_game(1))
+	var awoken: Array = []
+	var on_note := func(title: String, _b: String, _k: String): awoken.append(title)
+	EventBus.notify.connect(on_note)
+	game.player.take_damage(100000.0)
+	_ok("the player dies", game.player.is_dead())
+	await t.get_tree().create_timer(1.0).timeout
+	_ok("a load from the death screen revives them", game.load_game(1) and not game.player.is_dead())
+	await t.get_tree().create_timer(3.0).timeout
+	_ok("the old respawn timer does not move them", game.player.global_position.distance_to(here) < 3.0)
+	_ok("nor wake them at the shrine", not awoken.has("You awaken"), str(awoken))
+	_ok("nor cut their health to 60%", GameState.health > GameState.max_health * 0.7, str(GameState.health))
+	# A second death inside the window is still the current one, and is still handled.
+	game.player.take_damage(100000.0)
+	await t.get_tree().create_timer(1.0).timeout
+	game.load_game(1)
+	await t.get_tree().create_timer(0.7).timeout
+	game.player.take_damage(100000.0)
+	_ok("the second death took", game.player.is_dead(), str(game.player._invuln))
+	await t.get_tree().create_timer(3.6).timeout
+	_ok("a death after a load still ends at the shrine", not game.player.is_dead() and awoken.has("You awaken"), str(awoken))
+	EventBus.notify.disconnect(on_note)
 
 
 # --- a conversation open while the game saves or loads --------------------------------------

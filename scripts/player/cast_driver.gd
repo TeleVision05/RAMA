@@ -196,6 +196,11 @@ func _dead_check() -> bool:
 		if not _dead:
 			_dead = true
 			_end_action(false)
+			_release_bow_state()
+			# The upper layer would otherwise play over the death clip for its fade.
+			if upper != null:
+				upper.stop()
+			_upper_off_at = -1.0
 			# A body does not keep aiming or looking: release both layers.
 			model.set_aim_pitch(0.0, 0.0)
 			model.set_look(Vector3.ZERO, 0.0)
@@ -206,7 +211,17 @@ func _dead_check() -> bool:
 	if _dead and amount < 0.02:
 		_dead = false
 		_gait = ""
+		_release_bow_state()
 	return _dead
+
+
+## A body, or a body just revived, is not aiming: forget the draw so the bow pose does not
+## come back for the half second the aim weight takes to fall.
+func _release_bow_state() -> void:
+	_aim_on = false
+	_release_due = false
+	_act_layered = false
+	rig.set("aim_weight", 0.0)
 
 
 func _hurt_edge(delta: float) -> void:

@@ -90,6 +90,16 @@ func _run() -> void:
 	if StoryState.virtue("karuna") != 50 or StoryState.bond("hanuman") != 40 or not StoryState.choice_log().is_empty():
 		fails.append("a version 3 save did not migrate to the starting virtues")
 
+	# A damaged quiver size is refused whole, before from_dict indexes into it.
+	for bad in [null, [1, 2], "forty", -3, 5.0e12]:
+		var damaged: Dictionary = GameState.to_dict()
+		damaged["max_arrows"] = bad
+		if SaveCheck.problem_with(damaged) == "":
+			fails.append("a save with max_arrows %s was accepted" % str(bad))
+		var kept := GameState.max_arrows
+		if GameState.from_dict(damaged) or GameState.max_arrows != kept:
+			fails.append("a damaged max_arrows %s reached from_dict" % str(bad))
+
 	var summ := GameState.slot_summary(3)
 	print("slot summary: %s" % summ)
 	if summ.is_empty():

@@ -21,6 +21,7 @@ const NUMERIC_FIELDS := [
 	"max_prana",
 	"active_astra",
 	"arrows",
+	"max_arrows",
 	"yaw",
 	"time_of_day",
 	"day",
@@ -37,7 +38,7 @@ const CLOCK_LIMIT := 24.0
 const COORD_LIMIT := 100000.0
 const SECONDS_LIMIT := 1.0e9
 const STATS := ["health", "stamina", "prana", "max_health", "max_stamina", "max_prana"]
-const COUNTS := ["arrows", "kills", "day"]
+const COUNTS := ["arrows", "max_arrows", "kills", "day"]
 
 
 ## Parse the text of a save file. Returns {"ok": bool, "data": Dictionary, "message": String}.
