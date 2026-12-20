@@ -21,9 +21,9 @@ class Vault:
         return self.zc + self.b
 
 
-def thatch(v, length, base, seed, n_courses=6, step=0.30, over=0.65, liner_step=12):
+def thatch(v, length, base, seed, n_courses=6, step=0.30, over=0.65, liner_step=12, cx=0.0):
     """Courses of ragged thatch up both flanks, a liner beneath and a tied ridge roll."""
-    xs = [-length / 2 - over + i * step for i in range(int((length + 2 * over) / step) + 2)]
+    xs = [cx - length / 2 - over + i * step for i in range(int((length + 2 * over) / step) + 2)]
     phi0, phi1 = math.radians(72), 0.0
     for sgn in (-1, 1):
         for k in range(n_courses):
@@ -44,10 +44,10 @@ def thatch(v, length, base, seed, n_courses=6, step=0.30, over=0.65, liner_step=
     inner = [v.pt(a, -0.33) for a in reversed(angs)]
     P.sweep_x("vault_liner", outer + inner, xs, M("thatch_dark", 0.8), "soft", seed=1)
     rz = v.top + 0.05
-    ridge = [(x, 0.0, rz) for x in (-length / 2 - 0.7, -length / 2 - 0.3, 0, length / 2 + 0.3, length / 2 + 0.7)]
+    ridge = [(cx + x, 0.0, rz) for x in (-length / 2 - 0.7, -length / 2 - 0.3, 0, length / 2 + 0.3, length / 2 + 0.7)]
     P.tube("ridge_roll", [P.V(*p) for p in ridge], 0.20, M(base, 0.8), "soft", segs=8, taper=lambda t: 0.6 + 0.4 * math.sin(math.pi * t))
     for i in range(max(2, int(length))):
-        x = -length / 2 + 0.5 + i * (length - 1.0) / max(1, int(length) - 1)
+        x = cx - length / 2 + 0.5 + i * (length - 1.0) / max(1, int(length) - 1)
         P.torus("ridge_band", (x, 0, rz), 0.2, 0.018, M("rope"), "soft", segs=10, msegs=4, rot=(0, math.pi / 2, 0))
 
 

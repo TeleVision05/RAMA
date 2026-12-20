@@ -91,16 +91,16 @@ def rock_shelter():
         if i == 4:
             continue
         r = rg.uniform(1.5, 2.2)
-        parts.boulder((x, y, 0.9 + rg.uniform(0, 0.8)), r, 200 + i, M("stone", 0.7 + 0.3 * rg.random()), "solid_wallrock", squash=1.15)
+        parts.boulder((x, y, 0.9 + rg.uniform(0, 0.8)), r, 200 + i, M("rock", 0.7 + 0.3 * rg.random()), "solid_wallrock", squash=1.15)
     # the lintel slab over the mouth and the overhang
-    parts.boulder((0, 4.6, 3.4), 2.6, 260, M("stone", 0.9), "solid_wallrock", squash=0.45)
+    parts.boulder((0, 4.6, 3.4), 2.6, 260, M("rock", 0.9), "solid_wallrock", squash=0.45)
     P.box("mouth_dark", (0, 5.2, 1.4), (2.2, 1.2, 2.6), M("dark"), "soft")
     # ledge: a flat slab raised on stones in front of the mouth, reached by stepping stones
-    P.box("ledge", (0, 1.7, 0.25), (6.4, 3.0, 1.1), M("sandstone", 0.8), "solid_wallledge")
+    P.box("ledge", (0, 1.7, 0.25), (6.4, 3.0, 1.1), M("rock", 1.15), "solid_wallledge")
     for i, x in enumerate((-2.6, -0.9, 0.9, 2.6)):
-        parts.boulder((x, 1.0 + 0.2 * (i % 2), 0.25), 0.7, 300 + i, M("stone", 0.9), "soft", squash=0.8)
+        parts.boulder((x, 1.0 + 0.2 * (i % 2), 0.25), 0.7, 300 + i, M("rock", 0.9), "soft", squash=0.8)
     for i, x in enumerate((-1.0, 0.2, 1.4)):
-        parts.boulder((x, -0.9 + 0.3 * i, 0.15), 0.55, 320 + i, M("stone", 0.85), "soft", squash=0.5)
+        parts.boulder((x, -0.9 + 0.3 * i, 0.15), 0.55, 320 + i, M("rock", 0.85), "soft", squash=0.5)
     # a few cut poles and a hide on the ledge: the vanaras' own, not a built hall
     for sx in (-1, 1):
         P.rod("ledge_pole", (sx * 2.9, 0.6, 0.8), (sx * 2.9, 0.6, 3.2), 0.1, M("sal", 0.85), "soft", segs=6)
