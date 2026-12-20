@@ -7,7 +7,9 @@ const D = preload("res://scripts/story/story_dsl.gd")
 
 const HEARTH := Vector2(-120.0, 44.0)
 const SAGES_AT := Vector2(-176.0, 20.0)
-const JANASTHANA := Vector2(-196.0, -34.0)
+## Janasthana, as far as the map allows: the spot where enemies placed by a quest are known to
+## spawn and be counted, 11 m from the named place. The marker and the fight are both here.
+const JANASTHANA := Vector2(-189.0, -23.0)
 const DEER_AT := Vector2(-208.0, 18.0)
 
 
@@ -33,7 +35,7 @@ static func quest() -> Dictionary:
 			),
 			D.obj(
 				"khara", "kill", "Meet Khara's rakshasas at Janasthana", JANASTHANA,
-				{"count": 4, "after": ["panchavati"], "radius": 60.0, "spawn": {"kind": 0, "at": DEER_AT, "count": 4}}
+				{"count": 4, "after": ["panchavati"], "radius": 60.0, "spawn": {"kind": 0, "at": JANASTHANA, "count": 4}}
 			),
 			D.obj(
 				"deer", "talk_to", "Hear Sita ask for the golden deer", HEARTH,
@@ -85,17 +87,23 @@ static func _agastya() -> Dictionary:
 			),
 			"ag_gift2": D.ask(
 				"Agastya looks at you for a long time.",
-				[D.opt("I will use them only where dharma asks.", "ag_boon"), D.opt("Where should we make our home?", "ag_home")],
+				[
+					D.opt("I will use them only where dharma asks.", "ag_boon", null, "!flag:agastya_blessed"),
+					D.opt("Where should we make our home?", "ag_home")
+				],
 				"Maharshi Agastya"
 			),
 			"ag_boon": D.ask(
 				"He studies your face, as if reading a long page. A hand that has never wavered from its word can be given more than "
 					+ "weapons.",
 				[
-					D.opt("Bless my arm, Maharshi.", "ag_home", ["boon:max_health:15"], "!virtue:dharma>=80", "virtue:dharma>=65"),
+					D.opt(
+						"Bless my arm, Maharshi.", "ag_home", ["boon:max_health:15", "flag:agastya_blessed=true"], "!virtue:dharma>=80",
+						"virtue:dharma>=65"
+					),
 					D.opt(
 						"Teach me to hold what I am given.", "ag_home_high",
-						["boon:max_health:15", "boon:max_stamina:20", "flag:agastya_blessing=true"], null, "virtue:dharma>=80"
+						["boon:max_health:15", "boon:max_stamina:20", "flag:agastya_blessing=true", "flag:agastya_blessed=true"], null, "virtue:dharma>=80"
 					),
 					D.opt("I am grateful, Maharshi.", "ag_home", null, "!virtue:dharma>=65"),
 				],

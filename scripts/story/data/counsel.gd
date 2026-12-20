@@ -65,6 +65,8 @@ static func _anasuya() -> Dictionary:
 				"I give what I have to those who have fed others. Go and live off the forest for a day, and bring the food home to those "
 					+ "who wait for you. Then come back.",
 				"",
+				"",
+				["quest_start:q_forest_day"],
 			),
 			"an_hub": D.ask(
 				["Come in out of the sun, child.", "Sita has told me of you. Sit."],
@@ -136,7 +138,11 @@ static func _shabari() -> Dictionary:
 static func _sutikshna() -> Dictionary:
 	return {
 		"speaker": "Sutikshna",
-		"entries": [{"node": "su_report", "condition": "live:q_guard_rite:report"}, {"node": "su_hub"}],
+		"entries": [
+			{"node": "su_report", "condition": ["live:q_guard_rite:report", "count:done_q_guard_rite<%d" % StoryFreeplay.PAID_RUNS]},
+			{"node": "su_report_plain", "condition": "live:q_guard_rite:report"},
+			{"node": "su_hub"},
+		],
 		"nodes": {
 			"su_hub": D.ask(
 				["The rite goes on only while nobody interrupts it.", "You are the one Sharabhanga's disciples told us of."],
@@ -156,6 +162,10 @@ static func _sutikshna() -> Dictionary:
 			"su_report": D.line(
 				"The smoke is rising straight. You promised the sages of Dandaka your protection, and you have kept it. Thank you.", "", "",
 				["virtue:dharma:+2", "virtue:shaurya:+1", "quest_advance:q_guard_rite:report"]
+			),
+			"su_report_plain": D.line(
+				"The smoke is rising straight again. The sages are safe for another season. Thank you.", "", "",
+				["quest_advance:q_guard_rite:report"]
 			),
 		},
 	}
