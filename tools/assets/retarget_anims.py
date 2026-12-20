@@ -94,7 +94,8 @@ class Retargeter:
                 s_dir = limb_dir(src, s_name, SRC_CHILD if mode == "child" else {}, ".")
                 align = d_dir.rotation_difference(s_dir)
             self.ref[d_name] = align @ world_rest(dst, d_name)
-            self.src_dir[d_name] = limb_dir(src, s_name, SRC_CHILD, ".")
+            if d_name.startswith("upperarm"):
+                self.src_dir[d_name] = limb_dir(src, s_name, SRC_CHILD, ".")
         src_hip = world_head(src, "hips").z
         self.hip_scale = world_head(dst, "pelvis").z / src_hip if src_hip > 1e-4 else 1.0
         self.src_hip_rest = world_head(src, "hips")
