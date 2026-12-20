@@ -97,6 +97,11 @@ func release_bow() -> void:
 
 
 ## Hand the animation clock to animate() (distant characters pose at a lower rate).
+## Corpse out of sight: jump to the end of the fall. True once it is settled.
+func settle_pose() -> bool:
+	return _cast == null or _cast.settle_dead()
+
+
 func set_pose_manual(on: bool) -> void:
 	if _cast != null:
 		_cast.set_manual(on)

@@ -38,6 +38,13 @@ func _run() -> void:
 	_check_clips(rig)
 	_check_footsteps(rig)
 	_check_unmodelled()
+	_check_resume_aim()
+	_check_far_grip()
+	_check_hold_visible()
+	_check_corpse()
+	_check_air()
+	_check_rates()
+	await _check_camera()
 	print("\nRESULT: " + ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
 		print("  ! " + f)
@@ -215,3 +222,149 @@ func _check_unmodelled() -> void:
 	var y0: float = r.hips.position.y
 	r.animate(0.1, {"speed": 3.0, "on_floor": true})
 	_expect(is_finite(y0) and is_finite(r.hips.position.y), "the procedural rig must still animate")
+
+
+# --- review fixes ------------------------------------------------------------------------
+## A hit or a jump while aiming ends the draw; the aim pose must be back once the clip is over.
+func _check_resume_aim() -> void:
+	var rig := _fresh()
+	var st := {"speed": 0.0, "on_floor": true, "draw_time": 0.8}
+	rig.aim_weight = 1.0
+	_anim(rig, st, 120)
+	rig.hurt_amount = 0.4
+	var during := _anim(rig, st, 2)
+	_expect(during.begins_with("hit"), "a hit while aiming should play the hit clip (played %s)" % during)
+	var after := _anim(rig, st, 60)
+	_expect(after in ["bow_aim", "bow_draw"], "after the hit clip the aim pose should return (playing %s)" % after)
+
+
+func _check_far_grip() -> void:
+	var rig := _fresh()
+	var bow := Node3D.new()
+	rig.hand_attach["L"].add_child(bow)
+	rig.humanoid_model.set_detail(false)
+	_anim(rig, {"speed": 0.0, "on_floor": true}, 40)
+	var mod: CastModifier = rig.humanoid_model.modifier
+	_expect(mod.active and mod.closed["L"], "a distant model must keep its hand closed round what it holds")
+	_expect(not mod.look_enabled, "a distant model drops the head turn")
+	rig.humanoid_model.set_detail(true)
+
+
+func _check_hold_visible() -> void:
+	var rig := _fresh()
+	var sword := Node3D.new()
+	sword.visible = false
+	rig.hand_attach["R"].add_child(sword)
+	_anim(rig, {"speed": 0.0, "on_floor": true}, 40)
+	_expect(not rig.humanoid_model.modifier.closed["R"], "a hidden sword must not close the right fist")
+	sword.visible = true
+	_anim(rig, {"speed": 0.0, "on_floor": true}, 40)
+	_expect(rig.humanoid_model.modifier.closed["R"], "a drawn sword should close the right fist")
+
+
+func _check_corpse() -> void:
+	var rig := _fresh()
+	rig.aim_weight = 1.0
+	rig.look_weight = 1.0
+	rig.look_target = Vector3(5, 1, 5)
+	rig.aim_dir = Vector3(0, 0.5, -1).normalized()
+	_anim(rig, {"speed": 0.0, "on_floor": true}, 10)
+	rig.dead_amount = 0.5
+	_anim(rig, {"speed": 0.0, "on_floor": true}, 10)
+	var mod: CastModifier = rig.humanoid_model.modifier
+	_expect(mod.aim_weight == 0.0 and mod.look_weight == 0.0, "a corpse must release the aim and look layers")
+	var far := _fresh()
+	far.dead_amount = 0.3
+	_anim(far, {"speed": 0.0, "on_floor": true}, 5)
+	far.settle_pose()
+	var y: float = far.humanoid_model.bone_global("pelvis").origin.y
+	_expect(y < 0.5, "a settled corpse should lie in the last frame of its fall (pelvis %.2f m)" % y)
+
+
+func _check_air() -> void:
+	var bump := _fresh()
+	var got := _anim(bump, {"speed": 3.0, "on_floor": false, "air_time": 0.02}, 2)
+	_expect(got != "jump_start", "losing the floor for a frame must not play the jump wind-up")
+	var jump := _fresh()
+	got = _anim(jump, {"speed": 0.0, "on_floor": false, "air_time": 0.0, "rising": true}, 2)
+	_expect(got == "jump_start", "a real jump should play jump_start (played %s)" % got)
+	var fall := _fresh()
+	got = _anim(fall, {"speed": 0.0, "on_floor": false, "air_time": 0.5}, 2)
+	_expect(got == "jump_idle", "a fall should go to jump_idle after the grace time (played %s)" % got)
+
+
+## Planted-foot speed against ground speed at the player's walk, run and sprint speeds.
+func _check_rates() -> void:
+	for v in [2.15, 5.1, 8.0]:
+		var rig := _fresh()
+		var st := {"speed": v, "on_floor": true}
+		_anim(rig, st, 30)
+		var model: HumanoidModel = rig.humanoid_model
+		var fwd: Vector3 = model.global_basis * Vector3(0, 0, 1)
+		var prev := {}
+		var frames: Array = []
+		var floor_y := 99.0
+		for i in 240:
+			rig.animate(1.0 / 60.0, st)
+			var feet := {}
+			for f in ["foot_l", "foot_r"]:
+				feet[f] = model.bone_global(f).origin
+				floor_y = minf(floor_y, feet[f].y)
+			if not prev.is_empty():
+				frames.append([prev, feet])
+			prev = feet
+		# Planted = within 4 cm of the lowest point either foot reaches; its backward speed.
+		var speeds: Array = []
+		for pair in frames:
+			for f in ["foot_l", "foot_r"]:
+				if pair[0][f].y < floor_y + 0.04 and pair[1][f].y < floor_y + 0.04:
+					speeds.append(-((pair[1][f] - pair[0][f]).dot(fwd)) * 60.0)
+		speeds.sort()
+		var med: float = speeds[int(speeds.size() * 0.5)]
+		var rate: float = model.anim_player.speed_scale
+		print("[rate] %.2f m/s: clip %s at x%.2f, planted foot %.2f m/s" % [v, model.anim_player.current_animation, rate, med])
+		_expect(absf(med - v) < v * 0.3, "at %.2f m/s the planted foot moves %.2f m/s (slides)" % [v, med])
+
+
+## The camera must never end up inside geometry: back to a wall, shoulder to a wall, corner.
+func _check_camera() -> void:
+	var cases := {
+		"back to a wall": [Vector3(0, 1.5, 0.45)],
+		"right shoulder to a wall": [Vector3(0.5, 1.5, 0.0)],
+		"corner": [Vector3(0, 1.5, 0.45), Vector3(0.5, 1.5, 0.0)],
+		"low ceiling": [Vector3(0, 2.4, 0)],
+	}
+	for name: String in cases:
+		var root := Node3D.new()
+		add_child(root)
+		for centre: Vector3 in cases[name]:
+			var body := StaticBody3D.new()
+			body.collision_layer = 8
+			var cs := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.2, 4.0, 4.0) if absf(centre.x) > 0.1 else (Vector3(4.0, 0.2, 4.0) if centre.y > 2.0 else Vector3(4.0, 4.0, 0.2))
+			cs.shape = box
+			body.add_child(cs)
+			body.position = centre
+			root.add_child(body)
+		var target := Node3D.new()
+		root.add_child(target)
+		var cam := PlayerCamera.new()
+		root.add_child(cam)
+		cam.setup(target, null)
+		cam.pitch = 0.0
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		for i in 90:
+			cam._process(1.0 / 60.0)
+		var space := cam.get_world_3d().direct_space_state
+		var q := PhysicsShapeQueryParameters3D.new()
+		var ball := SphereShape3D.new()
+		ball.radius = 0.12
+		q.shape = ball
+		q.transform = Transform3D(Basis.IDENTITY, cam.cam.global_position)
+		q.collision_mask = 1 | 8
+		var hits := space.intersect_shape(q, 4)
+		print("[camera] %-26s camera at %s, %d overlaps" % [name, cam.cam.global_position.snapped(Vector3(0.01, 0.01, 0.01)), hits.size()])
+		_expect(hits.is_empty(), "camera (%s) is inside geometry" % name)
+		root.queue_free()

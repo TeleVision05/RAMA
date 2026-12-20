@@ -317,9 +317,10 @@ func bone_global(bone: String) -> Transform3D:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(idx)
 
 
-## Spring chains and finger poses cost a little per character; drop them when far away.
+## Spring chains and the head turn cost a little per character; drop them when far away.
+## The hands keep closing round what they hold at any distance.
 func set_detail(near: bool) -> void:
 	if springs != null:
 		springs.active = near
 	if modifier != null:
-		modifier.active = near
+		modifier.look_enabled = near

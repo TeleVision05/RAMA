@@ -708,6 +708,7 @@ func _drive_rig(delta: float) -> void:
 				"block": _parry_t >= 0.0,
 				"stance": "bow" if using_bow else "sword",
 				# The damage window opens at 34% of a swing (see _update_combat).
+				"rising": velocity.y > 2.0,
 				"windup": 0.34 * _melee_duration(),
 				"draw_time": BOW_DRAW_TIME,
 			}

@@ -16,6 +16,8 @@ var aim_pitch: float = 0.0
 var aim_weight: float = 0.0
 var look_target := Vector3.ZERO
 var look_weight: float = 0.0
+## False for a distant model: the grip and the aim lean stay (a few slerps), the head turn drops.
+var look_enabled: bool = true
 
 var _skel: Skeleton3D
 var _fingers := {"L": [], "R": []}
@@ -49,7 +51,11 @@ func _process_modification_with_delta(delta: float) -> void:
 	_apply_grip(delta)
 	if absf(aim_pitch * aim_weight) > 0.002:
 		_apply_aim()
-	_apply_look(delta)
+	if look_enabled:
+		_apply_look(delta)
+	else:
+		_yaw = 0.0
+		_pitch = 0.0
 
 
 func _apply_grip(delta: float) -> void:
