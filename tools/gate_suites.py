@@ -119,6 +119,7 @@ SUITES = [
     Suite("quests", "res://scenes/quest_test.tscn", "render", 900),
     # Save, wipe, load: the live world comes back.
     Suite("saveload", "res://scenes/save_test.tscn", "headless", 300),
+    Suite("story", "res://scenes/story_test.tscn", "headless", 300),
     # Long streaming circuit: node and memory growth.
     Suite("leaks", "res://scenes/leak_test.tscn", "headless", 600, perf=True),
     # Frame time per region, GPU and CPU.

@@ -51,3 +51,14 @@ signal npc_alarmed(npc_id: String, threat: Node)
 # --- ui (appended by the interface layer) ----------------------------------
 ## Point the compass at something. `active` false clears the marker.
 signal objective_marker_changed(position: Vector3, active: bool)
+
+# --- story (virtues, choices; appended by the story layer) -------------------
+## A virtue moved. `value` is the clamped result, `delta` what was actually applied.
+signal virtue_changed(virtue: String, value: int, delta: int)
+signal bond_changed(who: String, value: int, delta: int)
+## A story choice was made: `choice_id` and the `option_id` taken.
+signal choice_made(choice_id: String, option_id: String)
+## A Grantha (codex) entry was unlocked.
+signal grantha_unlocked(entry_id: String)
+## A chapter opened or closed; `phase` is "open" or "close".
+signal chapter_changed(quest_id: String, phase: String)

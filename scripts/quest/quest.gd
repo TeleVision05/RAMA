@@ -52,6 +52,10 @@ class Objective:
 	var spawn: Dictionary = {}
 	## Granted the moment this one step finishes: `{items: {id: n}, arrows: n, note: ""}`.
 	var reward: Dictionary = {}
+	## A dialogue tree (a scene with no one standing in it) that plays by itself when
+	## this step is live and the player is at `where`. The tree's last line advances the
+	## step with a `quest_advance:` action, so a scene step is a real step of the quest.
+	var scene: String = ""
 
 	func kind_name() -> String:
 		return String(Quest.KIND_NAMES[clampi(kind, 0, Quest.KIND_NAMES.size() - 1)])
@@ -96,6 +100,7 @@ class Objective:
 		o.carry = String(d.get("carry", ""))
 		o.spawn = (d.get("spawn", {}) as Dictionary).duplicate(true)
 		o.reward = (d.get("reward", {}) as Dictionary).duplicate(true)
+		o.scene = String(d.get("scene", ""))
 		if o.id == "":
 			push_error("[quest] an objective was authored with no id")
 		return o
@@ -120,6 +125,13 @@ var strict: bool = false
 var opens_on_discovery: Array = []
 ## NPC ids whose conversation opens this quest.
 var opens_on_talk: Array = []
+## A free-play quest that can be taken again once it is finished: starting it clears
+## the old record and counts one more completion in the flag `done_<id>`.
+var repeatable: bool = false
+## "bala", "ayodhya"... for the six chapters, "" for free play and village errands.
+var chapter: String = ""
+## Shown in the journal under the title for free-play quests ("Ashrama protection").
+var category: String = ""
 
 
 static func kind_from_name(n: String) -> int:
@@ -167,6 +179,9 @@ static func from_dict(qid: String, d: Dictionary) -> Quest:
 	q.strict = bool(d.get("strict", false))
 	q.opens_on_discovery = (d.get("opens_on_discovery", []) as Array).duplicate()
 	q.opens_on_talk = (d.get("opens_on_talk", []) as Array).duplicate()
+	q.repeatable = bool(d.get("repeatable", false))
+	q.chapter = String(d.get("chapter", ""))
+	q.category = String(d.get("category", ""))
 	var seen: Dictionary = {}
 	for od in d.get("objectives", []):
 		var o := Objective.from_dict(od)

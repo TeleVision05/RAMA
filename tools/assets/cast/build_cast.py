@@ -12,14 +12,15 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import castkit as ck  # noqa: E402
+import coat  # noqa: E402
 import garments  # noqa: E402
 import headgear  # noqa: E402
 import ornaments  # noqa: E402
 import species  # noqa: E402
 import specs  # noqa: E402
 
-MODULES = (garments, headgear, ornaments, species)
-RESHAPES = ("vanara_head", "rakshasa_head")     # change the body mesh: run before anything is laid on it
+MODULES = (garments, headgear, ornaments, species, coat)
+RESHAPES = ("vanara_head", "rakshasa_head", "fur")     # change the body mesh: run before anything is laid on it
 
 
 def palette(name):
@@ -65,12 +66,13 @@ def build(cast_id, out_dir):
     tint, gamma = specs.SKIN[spec["skin"]]
     ck.tint_skin(body, tint, gamma)
     fig = ck.Figure(body, rig, spec)
+    fig.skin_source = source
     steps = list(spec["wear"])
     for name, kwargs in [s for s in steps if s[0] in RESHAPES]:
         step_function(name)(fig, **resolve(kwargs))
         fig.dispose()
         fig = ck.Figure(body, rig, spec)
-    fig.skin_source = source
+        fig.skin_source = source
     for name, kwargs in [s for s in steps if s[0] not in RESHAPES]:
         step_function(name)(fig, **resolve(kwargs))
     fig.dispose()
