@@ -79,7 +79,8 @@ func _check_levels(n: NPC, fails: Array[String]) -> void:
 	# that first so the baseline is the state the villager really sits in at close range.
 	n.rig.set_lod(0)
 	var near := _drawn(n)
-	if near.x < 8:
+	# A cast villager is a few skinned meshes (body, hair, eyes), not twenty rigid ones.
+	if near.x < 2:
 		fails.append("a built villager draws only %d meshes; the test cannot tell levels apart" % near.x)
 	if near.y != near.x:
 		fails.append("NEAR: %d of %d meshes cast shadows, wanted all" % [near.y, near.x])

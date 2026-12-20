@@ -1,8 +1,10 @@
 class_name PlayerCamera
 extends Node3D
-## Third-person camera. A spring arm that swings out of walls, a separate over-the-
-## shoulder framing while aiming, speed-reactive field of view, and noise-based shake
-## so hits land physically.
+## Third-person camera. A sphere swept from the player's head to where the camera wants
+## to be: it is pulled in at once when something is in the way and eases back out when the
+## way clears, so it never sits inside geometry and never loses the player. A separate
+## over-the-shoulder framing while aiming, speed-reactive field of view, and noise-based
+## shake so hits land physically.
 
 const PITCH_MIN := deg_to_rad(-62.0)
 const PITCH_MAX := deg_to_rad(48.0)
@@ -16,13 +18,20 @@ var pitch: float = deg_to_rad(-9.0)
 var target: Node3D
 var world: WorldRoot
 
-var arm: SpringArm3D
 var cam: Camera3D
 var _pivot: Node3D
 
 # framing
-const FREE := {"dist": 4.35, "height": 1.62, "side": 0.42, "fov": 64.0}
-const AIMED := {"dist": 1.75, "height": 1.58, "side": 0.62, "fov": 46.0}
+const FREE := {"dist": 4.35, "height": 1.72, "side": 0.42, "fov": 64.0}
+const AIMED := {"dist": 1.75, "height": 1.68, "side": 0.62, "fov": 46.0}
+## Camera collision: the swept sphere's radius, the closest the camera may come to the
+## head (so the player stays in frame), and how fast it recovers once the way is clear.
+const PROBE_RADIUS := 0.30
+const MIN_DIST := 0.70
+const RECOVER_SPEED := 5.0
+const WORLD_MASK := 1 | 8
+var _dist_now: float = 4.35
+var _probe: SphereShape3D
 var _blend: float = 0.0
 var _shake: float = 0.0
 var _shake_t: float = 0.0
@@ -41,18 +50,14 @@ func _ready() -> void:
 	_pivot.name = "Pivot"
 	add_child(_pivot)
 
-	arm = SpringArm3D.new()
-	arm.spring_length = FREE.dist
-	arm.margin = 0.32
-	# Collide with world geometry only, never with the player or with enemies.
-	arm.collision_mask = 1 | 8
-	_pivot.add_child(arm)
+	_probe = SphereShape3D.new()
+	_probe.radius = PROBE_RADIUS
 
 	cam = Camera3D.new()
 	cam.fov = FREE.fov
 	cam.near = 0.08
 	cam.far = 2200.0
-	arm.add_child(cam)
+	_pivot.add_child(cam)
 	cam.current = true
 
 	EventBus.hit_feedback.connect(_on_hit_feedback)
@@ -113,8 +118,8 @@ func _process(delta: float) -> void:
 	global_position = _follow + Vector3(0, height, 0)
 
 	_pivot.rotation = Vector3(pitch, yaw, 0.0)
-	arm.spring_length = dist
-	cam.position = Vector3(side, 0.0, 0.0)
+	_dist_now = _clear_distance(dist, side, delta)
+	cam.position = Vector3(side, 0.0, _dist_now)
 
 	# --- shake ------------------------------------------------------------
 	if _shake > 0.001:
@@ -138,6 +143,28 @@ func _process(delta: float) -> void:
 			var gp := cam.global_position
 			gp.y = g
 			cam.global_position = gp
+
+
+## How far back the camera may go along the pivot's +Z toward `want`, with `side` metres
+## of shoulder offset, before something solid is in the way.
+func _clear_distance(want: float, side: float, delta: float) -> float:
+	var world3d := get_world_3d()
+	if world3d == null:
+		return want
+	var from: Vector3 = _pivot.global_position
+	var goal: Vector3 = _pivot.global_transform * Vector3(side, 0.0, want)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = goal - from
+	q.collision_mask = WORLD_MASK
+	var hit: PackedFloat32Array = world3d.direct_space_state.cast_motion(q)
+	var free_frac: float = hit[0] if hit.size() > 0 else 1.0
+	var allowed: float = maxf(MIN_DIST, want * free_frac)
+	if allowed < _dist_now:
+		# Something is in the way: come in at once, never poke through it.
+		return allowed
+	return minf(allowed, _dist_now + RECOVER_SPEED * delta)
 
 
 func _on_hit_feedback(_pos: Vector3, strength: float, kind: String) -> void:
