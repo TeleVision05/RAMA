@@ -41,6 +41,7 @@ const PLACES := {
 	"badlands": Vector2(214, 178),
 	"fields": Vector2(-92, 6),
 	"lookout": Vector2(96, -150),
+	"rishyamukha": Vector2(-280, 90),
 }
 
 var heading_deg: float = 0.0  # smoothed, what is actually drawn

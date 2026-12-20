@@ -22,6 +22,7 @@ var enemies: Node
 var npcs: Node
 var quests: Node
 var interactables: Node3D
+var story: Node3D
 var hud: CanvasLayer
 
 var quality_tier: int = Quality.Tier.HIGH
@@ -196,7 +197,8 @@ func _spawn_content() -> void:
 	npcs = _try_make("NPCDirector")
 	quests = _try_make("QuestSystem")
 	interactables = _try_make("Interactables")
-	for n in [water, vegetation, settlement, vfx, wildlife, enemies, npcs, quests, interactables]:
+	story = _try_make("StoryDirector")
+	for n in [water, vegetation, settlement, vfx, wildlife, enemies, npcs, quests, interactables, story]:
 		if n == null:
 			continue
 		world.add_child(n)
