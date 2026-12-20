@@ -26,6 +26,7 @@ var placed: Array = []  # {set, prop, pos: Vector3, lo, hi}
 var skipped: Array = []  # {set, prop, why}
 var _claims: Array = []
 var _keep: Array = []
+var info: Dictionary = {}  # facts about a built set that the tests check (the causeway)
 var _cur: Dictionary = {}
 
 

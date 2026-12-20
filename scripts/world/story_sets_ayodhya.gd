@@ -5,6 +5,9 @@ extends RefCounted
 ## Every offset below is in the set's own frame: u runs toward the hearth (the open front of
 ## the hall), v across it.
 
+const HALL_U := -7.0  # the hall, behind the middle of the set
+const COURT_U := 6.2  # the middle of the brick court between hall and gate
+const GATE_U := 15.0  # the city gate, on the hall's axis
 const HALL_FLOOR := 0.68  # top of the sabha's brick plinth, above its origin
 const SEAT_TOP := 1.36  # top of the throne's cushion, above the throne's origin
 
@@ -30,7 +33,7 @@ func build() -> void:
 ## parasol at the back, and the great gate of the city standing across the approach.
 func _court() -> void:
 	var nm := "Ayodhya (the sabha and the city gate)"
-	var r := 22.0
+	var r := 24.0
 	var hearth := WorldMap.P_VILLAGE
 	var c: Vector2 = ss.planned("ayodhya").centre
 	if c == Vector2.INF:
@@ -49,34 +52,43 @@ func _court() -> void:
 		r
 	)
 	var y: float = Settlement._yaw_to(c, hearth)
+	var hp: Vector2 = StorySets.at(c, y, HALL_U, 0.0)
 	var hall := ss.put(
 		"sabha_pillared_hall",
-		c,
+		hp,
 		y,
 		{"hx": 6.9, "hz": 8.4, "rad": 8.0, "sink": 0.1, "max_rise": 1.0, "vis": 460.0}
 	)
 	if hall != null:
 		_hall_y = hall.position.y
-		_seat(c, y)
+		_seat(hp, y)
+		_approach(c, y)
+
+
+## The way in: the city gate stands on the hall's own axis, a brick court runs from the
+## gate's rear face to the hall's front, so one walks through the gate to reach the hall.
+func _approach(c: Vector2, y: float) -> void:
 	var spots: Array = []
-	for u in [19.0, 22.0, 16.0]:
-		for v in [0.0, 6.0, -6.0, 12.0, -12.0]:
-			spots.append(Vector2(u, v))
-	ss.put_first(
+	for du in [0.0, 1.0, -1.0, 2.0]:
+		for v in [0.0, 1.5, -1.5]:
+			spots.append(Vector2(GATE_U + du, v))
+	var gate := ss.put_first(
 		"city_gate_ayodhya",
 		c,
 		y,
 		spots,
 		{"hx": 3.6, "hz": 14.6, "rad": 8.0, "sink": 0.3, "max_rise": 2.2, "vis": 520.0, "sep": 2.0}
 	)
-	ss.lay(
-		c,
+	if gate == null:
+		return
+	ss.put(
+		"brick_forecourt",
+		StorySets.at(c, y, COURT_U, 0.0),
 		y,
-		[
-			["oil_lamp", 9.6, -2.6, 0, {"loose": true, "rad": 0.3}],
-			["oil_lamp", 9.6, 2.6, 0, {"loose": true, "rad": 0.3}]
-		]
+		{"hx": 6.0, "hz": 3.6, "rad": 5.0, "sink": 0.0, "max_rise": 1.6, "keep": true, "bias": 0.7, "skirt": 1.4}
 	)
+	for k in [[3.0, -4.6], [3.0, 4.6], [10.0, -4.6], [10.0, 4.6]]:
+		ss.put("oil_lamp", StorySets.at(c, y, k[0], k[1]), 0.0, {"loose": true, "rad": 0.3})
 
 
 ## The throne goes inside the hall, at its back and facing its open front. Once Rama's

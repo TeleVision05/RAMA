@@ -19,6 +19,7 @@ const POINTS := [
 	Vector2(-172.0, 12.0),
 	Vector2(-176.0, 20.0),
 	Vector2(-196.0, -34.0),
+	Vector2(-189.0, -23.0),  # the Khara fight and its marker
 	Vector2(-290.0, 96.0),
 	Vector2(-317.0, 123.0),  # Shabari's post
 	Vector2(-266.0, 98.0),  # Sugriva's
@@ -45,7 +46,7 @@ const TABLE := [
 	[
 		"ayodhya",
 		Vector2(-120.0, 44.0),
-		22.0,
+		24.0,
 		{"min_d": 24.0, "max_d": 110.0, "pref": 2.4, "river": 12.0, "rise": 0.9}
 	],
 	[
@@ -63,7 +64,7 @@ const TABLE := [
 	[
 		"lanka_garden",
 		LANKA,
-		9.0,
+		12.0,
 		{"min_d": 12.0, "max_d": 130.0, "pref": 3.6, "river": 3.0, "slope": 0.4, "rise": 2.0}
 	],
 	[
@@ -196,7 +197,7 @@ static func _banks(map: WorldMap, out: Dictionary) -> void:
 		out["guha"] = {"centre": Vector2.INF, "radius": 9.0, "ok": false}
 	else:
 		out["guha"] = {"centre": b.at, "radius": 9.0, "ok": true, "water_dir": b.water_dir}
-	out["shore"] = _shore(map, out)
+	out["shore"] = StoryPlanShore.find(map, out)
 
 
 ## Open ground along a bank: dry, with water a few metres off in some direction.
@@ -239,24 +240,3 @@ static func _bank_at(map: WorldMap, plan: Dictionary, p: Vector2, gap: float) ->
 		):
 			return {"at": p, "water_dir": w}
 	return {}
-
-
-## Dry ground on the river bank a little way up or down from the bridge: the causeway runs out
-## from here along the bridge's own axis.
-static func _shore(map: WorldMap, out: Dictionary) -> Dictionary:
-	var banks: Array = SettlementFord.banks(map)
-	var a: Vector2 = banks[0]
-	var dir: Vector2 = (banks[1] - a).normalized()
-	var side := Vector2(-dir.y, dir.x)
-	for sg in [1.0, -1.0]:
-		for off in [16.0, 20.0, 24.0, 28.0]:
-			var q: Vector2 = a + side * sg * off
-			if map.water_depth_at(q.x, q.y) > 0.0:
-				q += dir * 2.0
-			var dry: bool = (
-				map.water_depth_at(q.x, q.y) <= 0.0
-				and map.height_at(q.x, q.y) > map.water_y_at(q.x, q.y) + 0.2
-			)
-			if dry and map.path_dist(q) > 8.0 and not _claimed(out, q, 14.0):
-				return {"centre": q, "radius": 14.0, "ok": true, "dir": dir}
-	return {"centre": Vector2.INF, "radius": 14.0, "ok": false, "dir": dir}
