@@ -6,9 +6,11 @@ extends Node
 ##
 ## Prints RESULT: PASS or RESULT: FAIL.
 
-const SKIP_ROAD_FOR := ["setu_segment"]  # the causeway runs into the river, off every road
 const STONE_TOWER := "shikhara|shikara|amalaka|gopura|gopuram|vimana|nagara_tower|dome|minaret|spire|pointed_arch|stone_tower"
 const BUILDER_DIRS := ["res://scripts/world/"]
+
+## Brick laid on a slope stands on its high side, on a deep footing: it may sit this far above the low side.
+const LAID_HIGH := {"brick_forecourt": 1.3, "brick_plinth": 1.9, "lotus_tank": 1.7}
 
 var fails: Array[String] = []
 var settlement: Settlement
@@ -29,6 +31,9 @@ func _ready() -> void:
 	_gather_spots_clear_of_spawn()
 	_no_stone_towers()
 	_bridge_is_dry()
+	_setu_causeway()
+	_ashoka_garden()
+	_ayodhya_approach()
 	print("RESULT: %s" % ("FAIL" if not fails.is_empty() else "PASS"))
 	for f in fails:
 		print("  ! " + f)
@@ -88,7 +93,7 @@ func _on_the_ground() -> void:
 			continue
 		# a levelled building is sunk to the lowest ground under it; a loose prop rests on the ground
 		var d: float = float(pl.pos.y) - (float(pl.ground) if pl.loose else float(pl.lo))
-		if absf(d) > 0.4:
+		if absf(d) > float(LAID_HIGH.get(pl.prop, 0.4)):
 			far.append("%s/%s %.2f" % [pl.set, pl.prop, d])
 	ok("every prop is within 0.4 m of the ground it stands on", far.is_empty(), str(far))
 
@@ -175,3 +180,80 @@ func _bridge_is_dry() -> void:
 		worst < Player.SWIM_DEPTH,
 		"deepest %.2f m on the deck, swims above %.2f" % [worst, Player.SWIM_DEPTH]
 	)
+
+
+func _found(set_prefix: String, prop: String) -> Array:
+	var out: Array = []
+	for pl in settlement.story_sets.placed:
+		if String(pl.set).begins_with(set_prefix) and pl.prop == prop:
+			out.append(pl)
+	return out
+
+
+## Nala's causeway: a straight run of at least 12 runs and 36 m out over the water, on the
+## terrain's collision layer, never a swim, the first run on the bank.
+func _setu_causeway() -> void:
+	var info: Dictionary = settlement.story_sets.info.get("setu", {})
+	ok("the setu was built", not info.is_empty())
+	if info.is_empty():
+		return
+	var d: Vector2 = info.dir
+	var start: Vector2 = info.start
+	var length: float = info.length
+	ok("the setu has at least 12 runs", int(info.runs) >= 12, str(info.runs))
+	ok("the setu is built at least 36 m long", length >= 36.0, "%.1f m" % length)
+	var worst := 0.0
+	var wet := 0
+	var t: float = -float(info.land_lead)
+	while t <= length - float(info.land_lead):
+		var p: Vector2 = start + d * t
+		var dep: float = map.water_depth_at(p.x, p.y)
+		worst = maxf(worst, dep)
+		for off in [-1.4, 0.0, 1.4]:
+			var q: Vector2 = p + Vector2(-d.y, d.x) * off
+			if map.water_depth_at(q.x, q.y) >= Player.SWIM_DEPTH:
+				wet += 1
+		t += 0.5
+	ok("no swimming along the setu's deck", worst < Player.SWIM_DEPTH and wet == 0, "deepest %.2f, %d wet samples" % [worst, wet])
+	var deck: Node = settlement.get_node_or_null("SetuDeck")
+	var shapes: int = deck.find_children("*", "CollisionShape3D", true, false).size() if deck != null else 0
+	ok("the setu has collision, one box per run", shapes == int(info.runs), str(shapes))
+	var mid: Vector2 = start + d * (length * 0.5)
+	var bed: float = map.water_y_at(mid.x, mid.y) - map.height_at(mid.x, mid.y)  # the deck hides the depth
+	ok("the setu's middle is over open water", bed > 0.5, "%.1f m of water under the deck" % bed)
+	ok("the camp has lean-tos", _found("The shore", "lean_to").size() >= 2)
+	ok("the camp has stacked boulders ready to carry", _found("The shore", "boulder_stack").size() >= 2)
+	ok("the camp has felled trunks ready to carry", _found("The shore", "trunk_pile").size() >= 1)
+
+
+## Lanka's grove: at least nine ashoka trees of the forest's own kind and a great one, a brick
+## plinth with a kusha seat, a lotus tank, beds, and no stone statuary.
+func _ashoka_garden() -> void:
+	var trees: Array = StoryPlanGarden.trees(map)
+	ok("the Ashoka garden has at least 9 trees", trees.size() >= 9, str(trees.size()))
+	ok("the great tree is the largest", trees.size() > 0 and float(trees[0].scale) > 1.5)
+	var wet := 0
+	for tr in trees:
+		if map.water_depth_at(tr.p.x, tr.p.y) > 0.0:
+			wet += 1
+	ok("no garden tree stands in water", wet == 0)
+	for prop in ["brick_plinth", "kusha_seat", "lotus_tank", "flower_bed", "vedika_segment", "guard_stool"]:
+		ok("the garden has a " + prop, _found("Lanka: the Ashoka", prop).size() >= 1)
+	ok("the garden has a low railing, not the stone platform", _found("Lanka: the Ashoka", "ashoka_platform").is_empty())
+
+
+## The city gate is on the hall's axis, in front of it, with a brick court between.
+func _ayodhya_approach() -> void:
+	var hall: Array = _found("Ayodhya", "sabha_pillared_hall")
+	var gate: Array = _found("Ayodhya", "city_gate_ayodhya")
+	var court: Array = _found("Ayodhya", "brick_forecourt")
+	ok("the city gate was placed", not gate.is_empty() and not hall.is_empty())
+	ok("the brick forecourt was placed", not court.is_empty())
+	if gate.is_empty() or hall.is_empty():
+		return
+	var h := Vector2(hall[0].pos.x, hall[0].pos.z)
+	var g := Vector2(gate[0].pos.x, gate[0].pos.z)
+	var axis: Vector2 = (WorldMap.P_VILLAGE - h).normalized()
+	var along: float = (g - h).dot(axis)
+	var across: float = absf((g - h).dot(Vector2(-axis.y, axis.x)))
+	ok("the gate is in front of the hall, on its axis", along > 12.0 and across < 3.0, "%.1f m ahead, %.1f m off" % [along, across])

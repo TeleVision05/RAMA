@@ -86,7 +86,70 @@ func _shoot_sets() -> void:
 			var a: float = 0.7 + float(k) * 3.4
 			var eye := Vector3(cos(a) * d * 0.55, d * 1.0 + 4.0, sin(a) * d * 0.55)
 			await _shot("set%02d_%s" % [n, str(k)], Vector3(c.x, g, c.y), eye, Vector3(0, 1.8, 0))
+		var gv: Array = _ground_view(st)
+		if not gv.is_empty():
+			await _ground_shot("set%02d_g" % n, gv[0], gv[1])
+		var iv: Array = _inner_view(st)
+		if not iv.is_empty():
+			await _ground_shot("set%02d_in" % n, iv[0], iv[1])
+		if String(st.name).begins_with("The shore"):
+			await _deck_shots(n)
 	print("sets shot: ", n)
+
+
+## A player's-eye view (1.7 m up) for the sets the high-angle shots hide: [eye, target].
+func _ground_view(st: Dictionary) -> Array:
+	var c: Vector2 = st.centre
+	var nm: String = st.name
+	var sets_node = _game.settlement.story_sets
+	if nm.begins_with("Ayodhya"):
+		var u: Vector2 = (WorldMap.P_VILLAGE - c).normalized()
+		return [c + u * 29.0, c + u * -7.0]
+	if nm.begins_with("Rama's hermitage"):
+		var h: Dictionary = sets_node.village.hermitage
+		return [StorySets.at(h.p, h.yaw, 17.0, -9.0), StorySets.at(h.p, h.yaw, 8.0, 0.0)]
+	if nm.begins_with("The shore"):
+		var info: Dictionary = sets_node.info.get("setu", {})
+		if info.is_empty():
+			return []
+		var d: Vector2 = info.dir
+		return [info.start - d * 15.0 + Vector2(-d.y, d.x) * 4.0, info.start + d * 30.0]
+	if nm.begins_with("Lanka: the Ashoka"):
+		var u2: Vector2 = (StoryPlanGarden.LANKA - c).normalized()
+		return [c + u2 * 20.0, c]
+	return []
+
+
+## A second player's-eye view from inside the set, for the garden.
+func _inner_view(st: Dictionary) -> Array:
+	if String(st.name).begins_with("Lanka: the Ashoka"):
+		var f: Dictionary = StoryPlanGarden.frame(_map)
+		return [StoryPlanGarden.at(f, 11.0, 0.0), StoryPlanGarden.at(f, -3.0, 0.0)]
+	return []
+
+
+## Standing on the causeway's last run, looking out at the unfinished end, and then back.
+func _deck_shots(n: int) -> void:
+	var info: Dictionary = _game.settlement.story_sets.info["setu"]
+	var d: Vector2 = info.dir
+	var end: Vector2 = info.start + d * (float(info.length) - float(info.land_lead) - 9.0)
+	var g: float = _map.height_at(end.x, end.y)
+	var deck: float = _map.water_y_at(end.x, end.y) + 0.45
+	_game.player.visible = false
+	var base := Vector3(end.x, g, end.y)
+	var up := Vector3(0, deck - g + 1.7, 0)
+	await _shot("set%02d_end" % n, base, up, Vector3(d.x * 10.0, deck - g - 0.5, d.y * 10.0))
+	await _shot("set%02d_back" % n, base, up, Vector3(-d.x * 30.0, deck - g + 0.5, -d.y * 30.0))
+	_game.player.visible = true
+
+
+func _ground_shot(shot_name: String, eye2: Vector2, look2: Vector2) -> void:
+	var g: float = _map.height_at(eye2.x, eye2.y)
+	var base := Vector3(eye2.x, g, eye2.y)
+	var look := Vector3(look2.x - eye2.x, _map.height_at(look2.x, look2.y) + 2.2 - g, look2.y - eye2.y)
+	_game.player.visible = false  # the camera stands where the player would, so Rama is not in front of it
+	await _shot(shot_name, base, Vector3(0, 1.7, 0), look)
+	_game.player.visible = true
 
 
 func _dump_near(n: Node, c: Vector3) -> void:

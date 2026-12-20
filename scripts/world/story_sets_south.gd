@@ -5,7 +5,6 @@ extends RefCounted
 ## Offsets are in each set's own frame: u toward the open front, v across it.
 
 const LANKA := Vector2(214.0, 178.0)  # the badlands, where the siege is played
-const SEG_LEN := 6.4  # a setu_segment's length along the causeway
 
 var ss: StorySets
 
@@ -17,7 +16,7 @@ func _init(sets: StorySets) -> void:
 func build() -> void:
 	_shabari()
 	_rishyamukha()
-	_shore()
+	StorySetsSetu.new(ss).build()
 	_lanka()
 
 
@@ -136,124 +135,10 @@ func _rishyamukha() -> void:
 	)
 
 
-## The shore: the setu run out from the bank into the Godavari beside the bridge, a camp of
-## lean-tos for the vanara host and Rama's ratha drawn up behind it. The causeway stops where
-## the water gets too deep to stand in, since the building is unfinished while the story is.
-func _shore() -> void:
-	var nm := "The shore of Nala's setu"
-	var plan: Dictionary = ss.planned("shore")
-	if not plan.ok:
-		ss.missing(
-			nm,
-			"Sundara and Yuddha Kanda: the setu",
-			"the ford",
-			"no dry bank within 28 m of the bridge"
-		)
-		return
-	var best: Vector2 = plan.centre
-	var dir: Vector2 = plan.dir
-	ss.begin(
-		nm,
-		"Sundara and Yuddha Kanda: the setu",
-		"the Godavari bank beside the ford (the map has no sea)",
-		best,
-		14.0,
-		"the river stands in for the sea",
-		best + dir * 14.0
-	)
-	_causeway(best, dir)
-	_camp(best, dir)
-
-
-func _causeway(start: Vector2, dir: Vector2) -> void:
-	var y: float = atan2(-dir.y, dir.x) + PI * 0.5  # the segment's long side runs out along `dir`
-	var m: WorldMap = ss.s.map
-	var p: Vector2 = start + dir * 3.0
-	for i in range(8):
-		var depth: float = m.water_depth_at(p.x, p.y)
-		if depth > 2.8:
-			break
-		var top: float = m.water_y_at(p.x, p.y) + 0.35
-		ss.put(
-			"setu_segment",
-			p,
-			y,
-			{
-				"hx": 3.0,
-				"hz": 3.6,
-				"rad": 3.0,
-				"sink": 0.0,
-				"wet": true,
-				"keep": true,
-				"max_rise": 12.0,
-				"y_abs": top - 1.0,
-				"on_path": true
-			}
-		)
-		p += dir * (SEG_LEN - 0.2)
-
-
-func _camp(c: Vector2, dir: Vector2) -> void:
-	var back: Vector2 = Vector2(-dir.y, dir.x)
-	var y: float = atan2(-back.y, back.x)
-	var up: Vector2 = c - dir * 9.0
-	for i in range(3):
-		var p: Vector2 = up + back * (float(i) * 5.0 - 5.0)
-		ss.put("lean_to", p, y, {"hx": 2.1, "hz": 2.0, "rad": 2.4, "max_rise": 2.0})
-	var cart: Array = [Vector2(0, 11), Vector2(0, 14), Vector2(-3, 12), Vector2(3, 12)]
-	for i in range(cart.size()):
-		cart[i] = up + back * cart[i].y + dir * cart[i].x
-	for q in cart:
-		if (
-			ss.put("ratha", q, y, {"hx": 1.1, "hz": 2.8, "rad": 2.6, "sink": 0.05, "max_rise": 1.8})
-			!= null
-		):
-			break
-	ss.put("drying_rack", up + back * -9.0, y, {"hx": 0.6, "hz": 1.7, "rad": 1.8, "sink": 0.0})
-	ss.put("basket", up + back * -2.0 + dir * 3.0, y, {"loose": true, "rad": 0.3})
-
-
-## Lanka: the ashoka garden (the platform under its trees inside a vedika railing, open on
-## the side the player comes from) and, apart from it, the golden three-tier pavilion.
+## Lanka: the Ashoka garden and, apart from it, the golden three-tier pavilion.
 func _lanka() -> void:
-	_garden()
+	StorySetsGarden.new(ss).build()
 	_pavilion()
-
-
-func _garden() -> void:
-	var nm := "Lanka: the Ashoka garden"
-	var beat := "Sundara and Yuddha Kanda: Sita in the Ashoka grove"
-	var c: Vector2 = ss.planned("lanka_garden").centre
-	if c == Vector2.INF:
-		ss.missing(nm, beat, "Lanka", "no flat ground within 130 m of Lanka's post")
-		return
-	ss.begin(nm, beat, "the badlands (Lanka's post)", c, 11.0)
-	var y: float = Settlement._yaw_to(c, LANKA)
-	var plat := {"hx": 2.1, "hz": 2.1, "rad": 2.6, "sink": 0.1, "max_rise": 1.8, "keep": true}
-	ss.put("ashoka_platform", c, y, plat)
-	for k in [[-5.0, -4.6], [-6.0, 0.0], [-5.0, 4.6], [4.4, -5.4], [4.4, 5.4]]:
-		var t: Vector2 = StorySets.at(c, y, k[0], k[1])
-		var tree := {"hx": 0.6, "hz": 0.6, "rad": 1.4, "sink": 0.1, "max_rise": 1.8, "vis": 420.0}
-		ss.put("ashoka_tree", t, y + k[1], tree)
-	_railing(c, y)
-
-
-## A square vedika railing round the garden, open at the front where the player comes in.
-func _railing(c: Vector2, y: float) -> void:
-	var rail := {
-		"hx": 0.3, "hz": 1.7, "rad": 1.4, "sink": 0.05, "loose": true, "tilt": 0.2, "max_rise": 2.0
-	}
-	var side := {
-		"hx": 1.7, "hz": 0.3, "rad": 1.4, "sink": 0.05, "loose": true, "tilt": 0.2, "max_rise": 2.0
-	}
-	for k in range(4):
-		var v: float = -7.5 + 3.4 * float(k) + 1.7
-		ss.put("vedika_segment", StorySets.at(c, y, -8.0, v), y + PI * 0.5, rail)
-		if k != 1 and k != 2:
-			ss.put("vedika_segment", StorySets.at(c, y, 8.0, v), y + PI * 0.5, rail)
-		var u: float = -6.4 + 3.4 * float(k) + 1.7
-		ss.put("vedika_segment", StorySets.at(c, y, u, -7.5), y, side)
-		ss.put("vedika_segment", StorySets.at(c, y, u, 7.5), y, side)
 
 
 func _pavilion() -> void:

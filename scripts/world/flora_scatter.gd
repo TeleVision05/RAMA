@@ -18,6 +18,7 @@ extends RefCounted
 
 static func place(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:
 	var T = TreeBuilder.Species
+	_ashoka_garden(veg, occ, rng)
 	_rings(veg, occ, rng, WorldMap.P_VILLAGE, 28.0, 64.0, T.PIPAL, 9, 8.0)
 	_rings(veg, occ, rng, WorldMap.P_SHRINE, 24.0, 52.0, T.PIPAL, 6, 8.0)
 	_rings(veg, occ, rng, WorldMap.P_VILLAGE, 30.0, 78.0, T.ASHOKA, 9, 7.0)
@@ -33,6 +34,17 @@ static func place(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:
 	_kusha(veg, occ, rng)
 	_thorn_scrub(veg, occ, rng)
 	_lotus(veg, occ, rng)
+
+
+## The Ashoka garden at Lanka: the story's own grove (StoryPlanGarden), grown here so it is the
+## forest's ashoka, dense dark crowns with orange-red blossom, and not a model of ours. The
+## first tree is the great one over Sita's plinth.
+static func _ashoka_garden(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:
+	for t in StoryPlanGarden.trees(veg.map):
+		var p: Vector2 = t.p
+		if veg.map.water_depth_at(p.x, p.y) > 0.0:
+			continue
+		veg._add(p, TreeBuilder.Species.ASHOKA, rng.randi() % 3, float(t.scale), occ, 1.0)
 
 
 ## `count` plants dropped in an annulus round `centre`; the site rules still apply.

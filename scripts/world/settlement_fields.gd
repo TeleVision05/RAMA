@@ -55,6 +55,10 @@ func _plot_ok(centre: Vector2, w: float, h: float, ang: float) -> bool:
 		return false
 	if s.map.river_dist(centre) < 16.0 or s.map.path_dist(centre) < 7.0:
 		return false
+	# a story set's ground (the court of Ayodhya) is not a paddy plot
+	for d in StoryPlan.discs(s.map):
+		if centre.distance_to(d[0]) < float(d[1]) + maxf(w, h) * 0.5:
+			return false
 	return centre.distance_to(WorldMap.P_FIELDS) <= 46.0
 
 
