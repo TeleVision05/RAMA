@@ -127,7 +127,7 @@ def lady(cloth, band, upper, jewels="gold", royal=False, hair="hair_black"):
 
 
 def vanara(fur, crown=False, cloth="madder", jewel=True):
-    wear = [("vanara_head", {}), ("face_skin", {"tint": (0.95, 0.56, 0.46)}), ("fur", {"colour": PALETTE[fur][0]}),
+    wear = [("vanara_head", {"muzzle": 0.050, "brow": 0.013}), ("fur", {"colour": PALETTE[fur][0]}),
             ("antariya", {"mat": cloth, "hem": 0.30}), ("sash", {"mat": "turmeric"}), ("tail", {"mat": fur})]
     if jewel:
         wear += [("necklace", {"mat": "gold", "drop": 0.07}), ("armlets", {"mat": "gold"}), ("bangles", {"mat": "gold"})]

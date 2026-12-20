@@ -104,47 +104,6 @@ def tail(fig, mat, length=1.05, thick=0.030, curl=0.35):
     fig.bind(tuft, chain[-1])
 
 
-def _on_face(fig, co, margin=0.0):
-    """The bare face, and the ears with it."""
-    depth = fig.head_back - fig.head_front
-    if abs(co.x) > fig.head_half - 0.014 and abs(co.z - fig.eye.z + 0.012) < 0.055:
-        return True
-    return (fig.eye.z - 0.135 + margin < co.z < fig.eye.z + 0.045 - margin
-            and co.y < fig.head_front + depth * 0.40 - margin and abs(co.x) < fig.head_half - 0.012 - margin)
-
-
-def fur(fig, colour, lift=0.007):
-    """A coat of fur over the whole body except the face, hands and feet."""
-    mat = ck.textured_material("fur", ck.fur_image("fur", colour))
-    hands = fig.bone_weight(("hand", "index", "middle", "ring", "pinky", "thumb", "ball"))
-    h = fig.h
-
-    face = Vector((0.0, fig.head_front, fig.eye.z - 0.04))
-
-    def offset(co):
-        tuft = 0.004 * abs(math.sin(co.x * 190) * math.sin(co.z * 170 + co.y * 150))
-        # thin to nothing at the edge of the face so the coat meets the skin without a rim
-        edge = smooth(0.075, 0.150, (co - face).length) if co.z > 0.86 * h else 1.0
-        return 0.0015 + (lift + tuft) * edge * (1.35 if co.z > 0.90 * h else 1.0)
-    fig.shell("Fur", mat, lambda co: co.z > 0.045 * h and not _on_face(fig, co, 0.006), offset, skip=hands)
-
-
-def face_skin(fig, tint, gamma=1.0):
-    """Give the face its own skin tone (a vanara's bare face against its fur)."""
-    body = fig.body
-    base = body.data.materials[0]
-    face = base.copy()
-    face.name = "face_skin"
-    for node in face.node_tree.nodes:
-        if node.type == "TEX_IMAGE" and node.image:
-            node.image = ck.tint_image(fig.skin_source, "face_skin", tint, gamma)
-    body.data.materials.append(face)
-    slot = len(body.data.materials) - 1
-    for poly in body.data.polygons:
-        if _on_face(fig, poly.center):
-            poly.material_index = slot
-
-
 def eye_colour(fig, tint):
     """Tint the irises (rakshasas are red-eyed in the text)."""
     for obj in head_meshes():

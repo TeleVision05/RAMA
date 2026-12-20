@@ -113,17 +113,23 @@ def diagonal_loop(fig, lift, x0=0.085, zt=0.80, x1=-0.17, zb=0.585):
         ang = 2 * math.pi * i / 72
         d = Vector((math.cos(ang), math.sin(ang), 0.0))
         zz, hit = base, None
-        for _ in range(4):
+        for _ in range(12):
             hit = fig.out((0.0, fig.yc, zz), d)
             if hit is None:
                 break
-            zz = min(base + slope * hit.x, h)
+            # damped: an undamped step hunts between two heights where the hips flare
+            zz = 0.5 * zz + 0.5 * min(base + slope * hit.x, h)
         if hit is not None:
             chain.append(hit + d * lift)
     # Where the tilted plane rises above the shoulder the rays miss, leaving a gap that
     # one point on top of the shoulder closes, so the path rides over it.
     gap = max(range(len(chain) - 1), key=lambda i: (chain[i + 1] - chain[i]).length)
     chain = chain[gap + 1:] + chain[:gap + 1]
+    # The plane search can hunt up and down over a hollow (the small of the back), which
+    # shows as a zigzag in a thin cord: even the path out along its length.
+    for _ in range(4):
+        chain = [chain[0]] + [(chain[i - 1] + chain[i] * 2 + chain[i + 1]) / 4
+                              for i in range(1, len(chain) - 1)] + [chain[-1]]
     over = fig.out(((chain[0].x + chain[-1].x) / 2 + 0.012, (chain[0].y + chain[-1].y) / 2, h + 0.2), (0, 0, -1))
     loop = chain[::3] + [chain[-1]]
     if over is not None:
