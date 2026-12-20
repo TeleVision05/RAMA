@@ -36,12 +36,11 @@ what it exported. The cast's bodies are a base mesh with this project's own modi
 
 The Quaternius files are not committed. `tools/assets/fetch_sources.sh` downloads them into a
 gitignored folder (`tools/assets/.sources/`), and only the baked library ships. The KayKit
-`CombatMelee.glb` and `CombatRanged.glb` are build-time sources too: they are being moved from
-`assets/models/characters/anims/` to `tools/assets/kaykit/`; as of 2026-12-21 they are still at
-the old path in this branch, and `tools/assets/build_anim_library.sh` still reads them from there.
-`General.glb` and `MovementBasic.glb` are being removed and the game does not use them. The four
+`CombatMelee.glb` and `CombatRanged.glb` are build-time sources too: since 2026-12-21 they live in
+`tools/assets/kaykit/` (a folder Godot does not import or export), where
+`tools/assets/build_anim_library.sh` reads them. `General.glb`, `MovementBasic.glb` and the four
 Quaternius Ultimate Modular character meshes (`adventurer`, `farmer`, `king`, `woman_medieval`)
-are no longer used by the game and are being removed; this table no longer lists them.
+were removed from the repository on 2026-12-21: nothing loaded them.
 
 Credit lines, if you want them in-game or in a store listing:
 
@@ -68,8 +67,8 @@ The files in this repo are conversions, not byte copies, so hashes alone do not 
 
 | file in this repo | source file | clips in the file (counted 2026-12-21) |
 |---|---|---|
-| `models/characters/anims/CombatMelee.glb` | `Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb` | 22 |
-| `models/characters/anims/CombatRanged.glb` | `Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb` | 20 |
+| `tools/assets/kaykit/CombatMelee.glb` | `Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb` | 22 |
+| `tools/assets/kaykit/CombatRanged.glb` | `Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb` | 20 |
 
 - Each file has the same 23 `Rig_Medium` bone names and the same clip list as the KayKit 1.1
   file of the same category.

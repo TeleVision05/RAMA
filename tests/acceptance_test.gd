@@ -377,7 +377,7 @@ func _run() -> void:
 	if hud and hud.get("journal") != null:
 		var jnl: Control = hud.get("journal")
 		jnl.call("set_tab", 2)
-		ok("Journal has Five Kandas Chronicle tab", int(jnl.get("tab")) == 2)
+		ok("Journal has the Kandas chronicle tab", int(jnl.get("tab")) == 2)
 		jnl.call("set_tab", 0)
 
 	# --- 25 performance ----------------------------------------------------

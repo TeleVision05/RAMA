@@ -66,8 +66,7 @@ bone after aligning rest directions, so a T-pose source and the A-pose MPFB rig 
 rotations are keyed, with hip travel scaled by hip height. `build_anim_library.sh` bakes the
 library onto `assets/models/cast/rama.glb`. The Quaternius sources are fetched by
 `tools/assets/fetch_sources.sh` into a gitignored folder and are not committed. The KayKit
-sources are being moved from `assets/models/characters/anims/` to `tools/assets/kaykit/`; the
-build script still reads the old path in this tree.
+sources are in `tools/assets/kaykit/` (moved 2026-12-21; not imported or exported by Godot).
 
 ### Buildings and props
 

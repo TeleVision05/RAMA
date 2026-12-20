@@ -49,8 +49,6 @@ whether the new forest reads well in renders; and the whole story played through
 | buildings | Huts and houses have no interiors | `tools/assets/props/` |
 | vegetation | Leaf-card canopies and the nine new species have not been checked in close-up renders in this pass | `scenes/qa3d_*.tscn`, `tests/probes/` |
 | assets | Hunyuan3D textures are broken on this machine and TRELLIS.2 is blocked on gated weights; nothing from either ships | `OVERHAUL.md` |
-| assets | The KayKit sources are still at `assets/models/characters/anims/` in this tree, and `build_anim_library.sh` reads them there; they are being moved to `tools/assets/kaykit/` | `tools/assets/build_anim_library.sh` |
-| in-game text | The main menu still says "THE FIVE KANDAS" and credits "CHARACTERS: QUATERNIUS & KAYKIT (CC0)" | `scripts/ui/main_menu.gd:389`, `:418` |
 | repo hygiene | 23 scripts and 2 test scripts are over the 500-line house limit (counted 2026-12-21). Largest: `quest/interactables.gd` 2545, `ai/enemy.gd` 1547, `world/wildlife.gd` 1456, `world/tree_builder.gd` 1448, `ui/hud.gd` 1391, `world/vegetation.gd` 1237, `world/vfx.gd` 1143, `world/ground3d_flora.gd` 1066, `quest/dialogue_data.gd` 1044, `world/water.gd` 996; tests `quest_test.gd` 970, `ui_test.gd` 794. `.gdlintrc` `max-file-lines` is 2550 and only goes down | `scripts/`, `.gdlintrc` |
 | repo weight | `assets/` is 269 MB (2026-12-21), mostly generated WAV and PNG; history is not rewritten | owner decision |
 | repo hygiene | `tests/probes/` holds about 100 one-off probe scripts. `scenes/qa_veg_split.tscn` still points at `tests/qa_veg_split.gd`, which does not exist | `tests/`, `scenes/` |
@@ -96,7 +94,7 @@ render and `perf_test` still passes at every `Quality` tier.
 
 ### M6: Repo hygiene
 - [x] Gate suites separate from probes (`tests/probes/`; suites listed in `tools/gate_suites.py`)
-- [ ] Move the KayKit sources to `tools/assets/kaykit/` and update `build_anim_library.sh`
+- [x] KayKit sources moved to `tools/assets/kaykit/`; unused Quaternius meshes removed (2026-12-21)
 - [ ] No script grows past its current size; new systems land under 500 lines
 - [ ] Delete stale branches once the overhaul is merged
 

@@ -170,7 +170,7 @@ func _place_grove() -> void:
 	_add(Pickup.new("amulet", "Take the amulet", "amulet"), _g(c.x, c.y) + Vector3(0, 1.86, 0), "GroveGift")
 
 
-## Sacred Ramayana 3D monuments and trial sites across the Five Kandas.
+## Sacred Ramayana 3D monuments and trial sites across the kandas.
 func _place_ramayana() -> void:
 	_add(ShivaDhanush.new(), _g(-108.0, 38.0), "ShivaDhanush")
 	_add(ChitrakootPaduka.new(), _g(154.0, -64.0), "ChitrakootPaduka")
@@ -1861,7 +1861,7 @@ class GroveStone:
 
 
 # ===========================================================================
-#  Sacred Ramayana Monuments & Trial Sites (The Five Kandas)
+#  Sacred Ramayana Monuments & Trial Sites (the kandas)
 # ===========================================================================
 ## 1. Shiva Dhanush (Pinaka) — Bala Kanda: 8-wheeled iron-and-gold carriage holding
 ## the colossal 2.8m bow of Rudra upon a carved Mithila stone plinth.

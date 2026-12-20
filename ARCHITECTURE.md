@@ -39,10 +39,9 @@ shaders/    terrain, sky, water, foliage, grass ...
 assets/     textures/ audio/      generated PNG + WAV
             models/cast/          46 character .glb, cast.json, anim_library.glb
             models/props/         39 building and prop .glb
-            models/characters/    legacy: Quaternius meshes (unused, being removed) and
-                                  KayKit .glb (build-time sources, being moved to tools/assets/kaykit/)
 tools/      gd.sh                 dev loop wrapper; gen_*.py asset synthesisers
-            assets/               Blender builders: cast/, props/, flora/, retarget_anims.py
+            assets/               Blender builders: cast/, props/, flora/, retarget_anims.py;
+                                  kaykit/ holds the two KayKit clip files the retargeter reads
 tests/      the gate suites (see tools/gate_suites.py); tests/probes/ holds one-off probes and shot scripts
 ```
 
