@@ -221,6 +221,14 @@ func _bake_scatter() -> void:
 				continue
 			_add(p, TreeBuilder.Species.BANYAN, _rng.randi() % VARIANTS, _rng.randf_range(0.85, 1.25), occ, 62.0)
 
+	# 3b. The Ramayana's own trees and plants (placed BEFORE the forest so they claim their
+	#     ground instead of failing the spacing test against it) (pipal, ashoka, arjuna, jamun, bamboo, plantain,
+	#     tulsi, kusha, lotus, thorn scrub). Own RNG, so the layout of everything above and
+	#     this line is the one that shipped (only the spacing occupancy differs).
+	var flora_rng := RandomNumberGenerator.new()
+	flora_rng.seed = SEED ^ 0x0F10_8A
+	FloraScatter.place(self, occ, flora_rng)
+
 	# 4. The forest proper.
 	g = int(WorldMap.WORLD_SIZE / TREE_STEP)
 	for j in range(g):
@@ -248,13 +256,6 @@ func _bake_scatter() -> void:
 				TreeBuilder.Species.DEAD:
 					spacing = 6.5
 			_add(p, sp, _rng.randi() % VARIANTS, scale, occ, spacing)
-
-	# 4b. The Ramayana's own trees and plants (pipal, ashoka, arjuna, jamun, bamboo, plantain,
-	#     tulsi, kusha, lotus, thorn scrub). Own RNG, so the layout of everything above and
-	#     below this line is the one that shipped.
-	var flora_rng := RandomNumberGenerator.new()
-	flora_rng.seed = SEED ^ 0x0F10_8A
-	FloraScatter.place(self, occ, flora_rng)
 
 	# 5. Undergrowth. This is what makes the forest floor feel enclosing rather than
 	#    like a park with tall poles in it.

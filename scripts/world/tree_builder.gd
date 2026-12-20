@@ -1335,7 +1335,7 @@ static func _build_far(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, speci
 		# big clusters on the crown ellipsoid. It used to be three crossed picture-quads,
 		# which read as a different KIND of tree to the MID mesh it took over from.
 		var fs := _sprig_spec(species, Lod.FAR)
-		var n_far: int = 34 if species == Species.BANYAN else 20
+		var n_far: int = 16 if species == Species.BANYAN else 9
 		_canopy_shell(leaf, rng, Vector3(0, cy, 0), cr * 0.86, ch * 0.9, n_far, fs, 0.45, 0.1, 0.6, 0.2)
 		return
 	if cr > 0.0:

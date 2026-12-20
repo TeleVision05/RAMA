@@ -18,8 +18,8 @@ extends RefCounted
 
 static func place(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:
 	var T = TreeBuilder.Species
-	_rings(veg, occ, rng, WorldMap.P_VILLAGE, 28.0, 64.0, T.PIPAL, 6, 11.0)
-	_rings(veg, occ, rng, WorldMap.P_SHRINE, 24.0, 52.0, T.PIPAL, 4, 10.0)
+	_rings(veg, occ, rng, WorldMap.P_VILLAGE, 28.0, 64.0, T.PIPAL, 9, 8.0)
+	_rings(veg, occ, rng, WorldMap.P_SHRINE, 24.0, 52.0, T.PIPAL, 6, 8.0)
 	_rings(veg, occ, rng, WorldMap.P_VILLAGE, 30.0, 78.0, T.ASHOKA, 9, 7.0)
 	_rings(veg, occ, rng, WorldMap.P_HIDDEN_GROVE, 8.0, 50.0, T.ASHOKA, 9, 6.0)
 	_rings(veg, occ, rng, WorldMap.P_FOREST_CAMP, 10.0, 46.0, T.ASHOKA, 5, 7.0)
@@ -61,14 +61,14 @@ static func _river_banks(veg, occ: Dictionary, rng: RandomNumberGenerator) -> vo
 	var i := 1
 	while i < pts.size() - 2:
 		var dir := pts[i + 1] - pts[i - 1]
-		if dir.length_squared() > 1e-6 and rng.randf() < 0.55:
+		if dir.length_squared() > 1e-6 and rng.randf() < 0.8:
 			var perp := dir.normalized().orthogonal()
 			var species := TreeBuilder.Species.ARJUNA if rng.randf() < 0.55 else TreeBuilder.Species.JAMUN
 			for k in range(rng.randi_range(1, 3)):
 				var side := 1.0 if rng.randf() < 0.5 else -1.0
 				var p := pts[i] + perp * side * rng.randf_range(10.0, 24.0) + dir.normalized() * rng.randf_range(-5.0, 5.0)
 				if veg._site_ok(p, 8.0, 0.38):
-					veg._add(p, species, rng.randi() % 3, rng.randf_range(0.85, 1.25), occ, 6.0)
+					veg._add(p, species, rng.randi() % 3, rng.randf_range(0.85, 1.25), occ, 4.0)
 		i += 2
 
 
@@ -82,10 +82,10 @@ static func _bamboo(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:
 			var fd: float = veg.map.forest_density(p)
 			var d_riv: float = veg.map.river_dist(p)
 			var damp: float = clampf(veg.map.wet_at(p.x, p.y) * 1.2 + (1.0 - d_riv / 110.0) * 0.5, 0.0, 1.0)
-			if fd < 0.3 or rng.randf() > 0.34 * damp * damp:
+			if fd < 0.3 or rng.randf() > 0.55 * damp:
 				continue
 			if veg._site_ok(p, 8.0, 0.42):
-				veg._add(p, TreeBuilder.Species.BAMBOO, rng.randi() % 3, rng.randf_range(0.9, 1.25), occ, 5.5)
+				veg._add(p, TreeBuilder.Species.BAMBOO, rng.randi() % 3, rng.randf_range(0.9, 1.25), occ, 4.0)
 
 
 static func _kusha(veg, occ: Dictionary, rng: RandomNumberGenerator) -> void:

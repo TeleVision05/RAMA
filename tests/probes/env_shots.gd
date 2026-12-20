@@ -9,6 +9,7 @@ const SHOTS := [
 	{"n": "03_river_bank", "p": Vector2(-60, 46), "yaw": 2.20, "pitch": -0.06, "h": 9.0},
 	{"n": "04_field_noon", "p": Vector2(-66, 33), "yaw": 1.35, "pitch": -0.04, "h": 12.5},
 	{"n": "05_dusk", "p": Vector2(-90, 60), "yaw": 1.55, "pitch": -0.05, "h": 18.3},
+	{"n": "05b_golden_hour", "p": Vector2(-90, 60), "yaw": 1.55, "pitch": -0.05, "h": 17.3},
 	{"n": "06_shrine", "p": Vector2(120, -34), "yaw": -0.85, "pitch": 0.04, "h": 15.0},
 	{"n": "07_ruins_badlands", "p": Vector2(-160, -128), "yaw": 0.45, "pitch": -0.03, "h": 14.0},
 ]
@@ -66,5 +67,8 @@ func _run(shots: Array) -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, s.n])
-		print("shot %s" % s.n)
+		var st: Dictionary = game.vegetation.stats()
+		print("shot %s tree_tris=%d grass_tris=%d by_lod=%s" % [s.n, st.tree_triangles, st.grass_triangles, str(st.by_lod)])
+		if s.n.begins_with("01"):
+			print("placed ", st.by_species)
 	get_tree().quit()
