@@ -31,7 +31,6 @@ const KNOLL_STAIR_B := Vector2(166.0, -66.2)  # head, on the plateau
 var map: WorldMap
 var _rng: RandomNumberGenerator
 var _poi: Array = []
-var _hut_spots: Array = []  # {p: Vector2, yaw: float, r: float}
 
 
 # ---------------------------------------------------------------------------
@@ -76,17 +75,18 @@ const NO_COLLIDE := [
 	"bund",
 	"sheaf",
 	"mat",
-	"torana"
+	"torana",
+	"soft"  # the imported props name their non-structural meshes *_soft: thatch, rails, rope, decor
 ]
 
 
 func solid_colliders() -> Array:
 	var out: Array = []
-	_collect_solids(self, out)
+	_collect_solids(self, out, {})
 	return out
 
 
-func _collect_solids(n: Node, out: Array) -> void:
+func _collect_solids(n: Node, out: Array, seen: Dictionary) -> void:
 	for c in n.get_children():
 		if c is MeshInstance3D:
 			var mi := c as MeshInstance3D
@@ -103,10 +103,19 @@ func _collect_solids(n: Node, out: Array) -> void:
 			var ab := mi.get_aabb()
 			var size: Vector3 = ab.size * mi.global_transform.basis.get_scale()
 			# Only things that are actually an obstacle: a real footprint AND tall
-			# enough that walking through them would read as a bug.
-			if size.y < 1.3 or minf(size.x, size.z) < 0.9:
+			# enough that walking through them would read as a bug. A prop mesh that
+			# names itself *_solid (a well's brick parapet) is an obstacle from 0.6 m.
+			var min_h: float = 0.6 if mi.name.to_lower().contains("solid") else 1.3
+			if size.y < min_h or minf(size.x, size.z) < 0.9:
 				continue
 			var centre: Vector3 = mi.global_transform * (ab.position + ab.size * 0.5)
+			# One building is several *_solid meshes (one per material) whose bounds are
+			# near-identical; a single body is enough and the body pool is finite.
+			var cell := Vector3i(roundi(centre.x * 10.0), roundi(centre.y * 5.0), roundi(centre.z * 10.0))
+			var key := "%s|%d|%d" % [cell, roundi(size.x * 5.0), roundi(size.z * 5.0)]
+			if seen.has(key):
+				continue
+			seen[key] = true
 			# The box keeps the mesh's full local footprint and turns with the building
 			# (SolidStreamer applies the basis), so a rotated hut blocks only its own ground.
 			out.append(
@@ -117,7 +126,7 @@ func _collect_solids(n: Node, out: Array) -> void:
 				}
 			)
 		if c.get_child_count() > 0:
-			_collect_solids(c, out)
+			_collect_solids(c, out, seen)
 
 
 # ---------------------------------------------------------------------------
@@ -254,15 +263,13 @@ func _mm(nm: String, mesh: Mesh, xforms: Array, vis_end: float = 0.0, shadows: b
 
 
 func _vis(n: Node3D, end_dist: float) -> void:
-	for c in n.get_children():
-		if c is GeometryInstance3D:
-			c.visibility_range_end = end_dist
-			c.visibility_range_end_margin = end_dist * 0.15
-			c.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	if n is GeometryInstance3D:
 		n.visibility_range_end = end_dist
 		n.visibility_range_end_margin = end_dist * 0.15
 		n.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	for c in n.get_children():
+		if c is Node3D:
+			_vis(c, end_dist)
 
 
 ## Dense samples along every road, with the direction of travel.
@@ -282,338 +289,14 @@ func _road_samples(spacing: float) -> Array:
 
 
 # ---------------------------------------------------------------------------
-# The village of Panchavati
+# Panchavati and the knoll shrine: laid out by VillageBuilder
 # ---------------------------------------------------------------------------
-func _village_ok(p: Vector2, min_gap: float, taken: Array) -> bool:
-	if not map.in_bounds(p.x, p.y):
-		return false
-	if p.distance_to(WorldMap.P_VILLAGE) > 52.0:
-		return false
-	if p.distance_to(SQUARE) < SQUARE_CLEAR + 1.5:
-		return false
-	if map.slope_at(p.x, p.y) > 0.13:
-		return false
-	if map.river_dist(p) < 21.0:
-		return false
-	if map.path_dist(p) < 6.2:
-		return false
-	var e := _extent(p, 3.8, 3.8)
-	if e.y - e.x > 1.05:
-		return false
-	for q in taken:
-		if p.distance_to(q) < min_gap:
-			return false
-	return true
-
-
 func _build_village() -> void:
-	var rg := _rng
-	var taken: Array = []
-	var anchors: Array = []
-
-	# Frontage along the roads that leave the village: houses face the road they stand on.
-	for s in _road_samples(7.0):
-		var p: Vector2 = s.p
-		if p.distance_to(WorldMap.P_VILLAGE) > 44.0:
-			continue
-		var side: Vector2 = Vector2(-s.dir.y, s.dir.x)
-		for sgn in [-1.0, 1.0]:
-			var off: float = rg.randf_range(7.8, 11.6)
-			anchors.append({"p": p + side * sgn * off, "face": p})
-	# A loose ring facing the open square.
-	for i in range(16):
-		var a: float = TAU * float(i) / 16.0 + rg.randf_range(-0.14, 0.14)
-		var r: float = rg.randf_range(13.8, 21.0)
-		var q: Vector2 = SQUARE + Vector2(cos(a), sin(a)) * r
-		anchors.append({"p": q, "face": SQUARE})
-	# Shuffle deterministically so the two families interleave.
-	for i in range(anchors.size() - 1, 0, -1):
-		var j: int = rg.randi_range(0, i)
-		var tmp = anchors[i]
-		anchors[i] = anchors[j]
-		anchors[j] = tmp
-
-	var huts: Array = []
-	for a in anchors:
-		if huts.size() >= 12:
-			break
-		var p: Vector2 = a.p
-		if not _village_ok(p, 10.2, taken):
-			continue
-		taken.append(p)
-		huts.append(a)
-
-	var seed_i := 0
-	for a in huts:
-		seed_i += 1
-		var p: Vector2 = a.p
-		var yaw: float = _yaw_to(p, a.face) + rg.randf_range(-0.18, 0.18)
-		var n := Arch.hut(seed_i * 7 + 3)
-		_place_level(n, p, yaw, 3.6, 3.6, 0.12)
-		_vis(n, 420.0)
-		_hut_spots.append({"p": p, "yaw": yaw})
-
-	# Granaries tucked behind houses.
-	var gsp: Array = []
-	for i in range(_hut_spots.size()):
-		if gsp.size() >= 4:
-			break
-		var h: Dictionary = _hut_spots[i]
-		var back: float = h.yaw + PI + rg.randf_range(-0.6, 0.6)
-		var q: Vector2 = h.p + Vector2(cos(back), -sin(back)) * rg.randf_range(6.0, 8.5)
-		if not _village_ok(q, 5.5, taken):
-			continue
-		taken.append(q)
-		gsp.append(q)
-		var g := Arch.granary(i * 13 + 5)
-		_place_level(g, q, rg.randf_range(0.0, TAU), 2.2, 2.2, 0.05)
-		_vis(g, 300.0)
-
-	# The well, just off the centre of the square so the banyan keeps the middle.
-	var wp: Vector2 = SQUARE + Vector2(-4.6, -3.4)
-	var w := Arch.well()
-	_place_level(w, wp, rg.randf_range(0.0, TAU), 2.4, 2.4, 0.05)
-	_vis(w, 320.0)
-	_poi.append({"name": "The Village Well", "position": _gv(wp), "radius": 6.0, "kind": "landmark"})
-
-	# Working ground: racks, carts, washing, hearths.
-	var work: Array = []
-	for h in _hut_spots:
-		var yaw: float = h.yaw
-		for s in range(3):
-			var a: float = yaw + rg.randf_range(-1.25, 1.25)
-			var d: float = rg.randf_range(4.6, 8.0)
-			work.append(h.p + Vector2(cos(a), -sin(a)) * d)
-
-	var racks := 0
-	for q in work:
-		if racks >= 6:
-			break
-		if map.slope_at(q.x, q.y) > 0.14 or map.path_dist(q) < 4.0:
-			continue
-		if rg.randf() > 0.45:
-			continue
-		racks += 1
-		var r := Arch.drying_rack(racks * 3)
-		_place_prop(r, q, rg.randf_range(0.0, TAU), 0.35)
-		_vis(r, 190.0)
-	var lines := 0
-	for q in work:
-		if lines >= 3:
-			break
-		if map.slope_at(q.x, q.y) > 0.10 or map.path_dist(q) < 5.0:
-			continue
-		if rg.randf() > 0.30:
-			continue
-		lines += 1
-		var wl := Arch.washing_line(lines * 5, rg.randf_range(4.0, 6.0))
-		_place_prop(wl, q, rg.randf_range(0.0, TAU), 0.25)
-		_vis(wl, 190.0)
-	var fires := 0
-	for q in work:
-		if fires >= 4:
-			break
-		if map.slope_at(q.x, q.y) > 0.12 or map.path_dist(q) < 4.5:
-			continue
-		if rg.randf() > 0.35:
-			continue
-		fires += 1
-		var f := Arch.firepit(fires * 11, fires % 2 == 0)
-		_place_prop(f, q, rg.randf_range(0.0, TAU), 0.75)
-		_vis(f, 180.0)
-
-	# Two carts standing at the road edge.
-	var carts := 0
-	for s in _road_samples(11.0):
-		if carts >= 2:
-			break
-		var p2: Vector2 = s.p
-		if p2.distance_to(WorldMap.P_VILLAGE) > 40.0:
-			continue
-		var side2: Vector2 = Vector2(-s.dir.y, s.dir.x)
-		var q2: Vector2 = p2 + side2 * (5.2 if carts == 0 else -5.4)
-		if map.slope_at(q2.x, q2.y) > 0.12:
-			continue
-		carts += 1
-		var c := Arch.cart(carts * 17)
-		_place_prop(c, q2, atan2(-s.dir.y, s.dir.x) + PI * 0.5, 0.45)
-		_vis(c, 220.0)
-
-	# A goat pen on the edge of the settled ground.
-	var pen_c: Vector2 = SQUARE + Vector2(19.0, 15.0)
-	var pen: Array = []
-	for i in range(11):
-		var a3: float = TAU * float(i) / 11.0
-		var rr: float = 6.4 + sin(a3 * 3.0) * 1.5
-		var q3: Vector2 = pen_c + Vector2(cos(a3) * rr * 1.25, sin(a3) * rr)
-		pen.append(_gv(q3))
-	pen.append(pen[0])
-	var fn := Arch.fence(pen, 1.15, 21)
-	add_child(fn)
-	_vis(fn, 240.0)
-
-	# A lit diya at four doorways. Four shadowless omni lights is a negligible cost and
-	# it is the difference between a village and a model village once the sun goes down.
-	var lamps := 0
-	for h in _hut_spots:
-		if lamps >= 4 or (lamps + 1) * 3 > _hut_spots.size():
-			break
-		if rg.randf() > 0.55:
-			continue
-		lamps += 1
-		var lq: Vector2 = (
-			h.p + Vector2(cos(h.yaw), -sin(h.yaw)) * 4.1 + Vector2(cos(h.yaw + 1.5), -sin(h.yaw + 1.5)) * rg.randf_range(-0.7, 0.7)
-		)
-		var dl := Arch.oil_lamp(true)
-		_place_prop(dl, lq, 0.0, 0.9)
-		_vis(dl, 150.0)
-
-	# Pots and baskets by the doorways and around the well.
-	var pot_x: Array = []
-	var bas_x: Array = []
-	for h in _hut_spots:
-		var yaw2: float = h.yaw
-		for s in range(3):
-			var a4: float = yaw2 + rg.randf_range(-0.9, 0.9)
-			var d2: float = rg.randf_range(3.9, 5.4)
-			var q4: Vector2 = h.p + Vector2(cos(a4), -sin(a4)) * d2
-			if rg.randf() < 0.62:
-				pot_x.append(_scatter_xform(q4, rg.randf_range(0.0, TAU), 0.8, 0.0, 0.78, 1.30))
-			else:
-				bas_x.append(_scatter_xform(q4, rg.randf_range(0.0, TAU), 0.8, 0.0, 0.80, 1.24))
-	for i in range(6):
-		var a5: float = TAU * float(i) / 6.0 + rg.randf_range(-0.35, 0.35)
-		var q5: Vector2 = wp + Vector2(cos(a5), sin(a5)) * rg.randf_range(2.4, 4.2)
-		pot_x.append(_scatter_xform(q5, rg.randf_range(0.0, TAU), 0.8, 0.0, 0.78, 1.30))
-	for i in range(8):
-		var q6: Vector2 = SQUARE + Vector2(rg.randf_range(-14, 14), rg.randf_range(-14, 14))
-		if q6.distance_to(SQUARE) < 7.0:
-			continue
-		bas_x.append(_scatter_xform(q6, rg.randf_range(0.0, TAU), 0.8, 0.0, 0.80, 1.24))
-	_mm("VillagePots", Arch.water_pot_mesh(4), pot_x, 165.0)
-	_mm("VillageBaskets", Arch.basket_mesh(6), bas_x, 150.0)
-
-	# Ornamental Kosala Torana archway welcoming travellers into Panchavati.
-	var v_torana := _kosala_torana("VillageTorana")
-	_place_level(v_torana, SQUARE + Vector2(18.0, -8.0), 0.25, 0.8, 2.2, 0.05)
-
-	_poi.append({"name": "Panchavati", "position": _gv(SQUARE), "radius": 62.0, "kind": "village"})
+	VillageBuilder.new(self).build_village()
 
 
-# ---------------------------------------------------------------------------
-# The shrine on the knoll
-# ---------------------------------------------------------------------------
 func _build_shrine() -> void:
-	var rg := _rng
-	var e := _extent(TEMPLE, TEMPLE_HX, TEMPLE_HZ)
-	var plinth_top: float = e.y + 1.45
-	var foundation: float = plinth_top - (e.x - 1.1)
-	var sh := Arch.shrine(foundation)
-	sh.transform = Transform3D(Basis.IDENTITY, Vector3(TEMPLE.x, plinth_top, TEMPLE.y))
-	add_child(sh)
-
-	# The stair that lifts the road out of its cut onto the plateau.
-	var a: Vector3 = _gv(KNOLL_STAIR_A)
-	var b: Vector3 = _gv(KNOLL_STAIR_B)
-	var st := Arch.stone_steps(a, b + Vector3(0, 0.05, 0), 3.6)
-	add_child(st)
-
-	# Torana at the head of the stair, straddling the processional path, and a Kosala
-	# Torana archway with marigold garlands at the shrine approach.
-	var gp := Vector2(166.4, -72.4)
-	var gt := Arch.gate(3)
-	_place_level(gt, gp, PI * 0.5, 0.9, 2.4, 0.05)
-	var s_torana := _kosala_torana("ShrineTorana")
-	_place_level(s_torana, Vector2(158.8, -66.2), PI * 0.5, 0.8, 2.2, 0.05)
-
-	# Flagstone processional: north-south along the plateau lip, then west to the steps.
-	var route: Array = []
-	for i in range(15):
-		route.append(Vector2(166.4, lerpf(-67.0, -79.0, float(i) / 14.0)))
-	for i in range(1, 6):
-		route.append(Vector2(lerpf(166.4, 163.6, float(i) / 5.0), -79.0))
-	var flags: Array = []
-	for i in range(route.size()):
-		var c: Vector2 = route[i]
-		for s in range(3):
-			var q: Vector2 = c + Vector2(rg.randf_range(-1.5, 1.5), rg.randf_range(-0.55, 0.55))
-			flags.append(_scatter_xform(q, rg.randf_range(0.0, TAU), 1.0, 0.04, 0.82, 1.26))
-	_mm("ShrineFlagstones", Arch.flagstone_mesh(2), flags, 220.0, false)
-
-	# Lamps line the way up.
-	for i in range(6):
-		var t: float = float(i) / 5.0
-		var c2: Vector2 = Vector2(167.9, lerpf(-68.5, -79.5, t))
-		var lp := Arch.oil_lamp(true)
-		_place_prop(lp, c2, 0.0, 1.0)
-	# A wayside shrine at the foot of the knoll stair, where pilgrims arrive.
-	var ws := Arch.shrine_small(4)
-	# shrine_small carries a 0.90 m buried plinth course, so it can be lifted most of the
-	# way to the high side of its footprint without ever showing daylight underneath.
-	_place_level(ws, Vector2(157.5, -62.0), _yaw_to(Vector2(157.5, -62.0), KNOLL_STAIR_A), 1.3, 1.2, 0.05, 0.9, 0.90)
-
-	_poi.append(
-		{"name": "The Shrine of the Rising Sun", "position": Vector3(TEMPLE.x, plinth_top, TEMPLE.y), "radius": 30.0, "kind": "shrine"}
-	)
-	_poi.append({"name": "The Knoll Stair", "position": a, "radius": 10.0, "kind": "landmark"})
-
-
-## Ornamental Kosala Torana gateway: carved twin-pillar archway with curved
-## lintel crossbeams, golden kalasha finials, and hanging marigold garlands.
-func _kosala_torana(nm: String) -> Node3D:
-	var root := Node3D.new()
-	root.name = nm
-	var stone := Mats.pbr("carved_stone", 1.2)
-	var brass := Mats.brass()
-	var marigold := Mats.flat(Color(0.98, 0.62, 0.12), 0.72)
-	var saffron := Mats.flat(Color(0.95, 0.36, 0.10), 0.76)
-	# Twin carved stone pillars with stepped plinths
-	for sz in [-2.1, 2.1]:
-		var base := MeshInstance3D.new()
-		base.name = "ToranaBase"
-		base.mesh = MeshKit.box(Vector3(0.68, 0.45, 0.68), 1.0)
-		base.material_override = stone
-		base.position = Vector3(0.0, 0.22, sz)
-		root.add_child(base)
-		var pillar := MeshInstance3D.new()
-		pillar.name = "ToranaPillar"
-		pillar.mesh = MeshKit.profile_loft(
-			3.65,
-			[[0.0, 0.24, 0.24], [0.15, 0.21, 0.21], [0.82, 0.18, 0.18], [1.0, 0.25, 0.25]],
-			10
-		)
-		pillar.material_override = stone
-		pillar.position = Vector3(0.0, 0.42, sz)
-		root.add_child(pillar)
-	# Two tiered curved crossbeam lintels (torana architraves)
-	for tier in range(2):
-		var ty: float = 3.92 + float(tier) * 0.48
-		var span: float = 5.20 + float(tier) * 0.35
-		var beam := MeshInstance3D.new()
-		beam.name = "ToranaBeam_%d" % tier
-		beam.mesh = MeshKit.box(Vector3(0.36, 0.22, span), 1.2)
-		beam.material_override = stone
-		beam.position = Vector3(0.0, ty, 0.0)
-		root.add_child(beam)
-	# Central golden Surya/Kalasha finial atop the upper lintel
-	var finial := MeshInstance3D.new()
-	finial.name = "ToranaKalasha"
-	finial.mesh = MeshKit.profile_loft(0.42, [[0.0, 0.10, 0.10], [0.45, 0.16, 0.16], [0.80, 0.06, 0.06], [1.0, 0.02, 0.02]], 10)
-	finial.material_override = brass
-	finial.position = Vector3(0.0, 4.50, 0.0)
-	root.add_child(finial)
-	# Hanging marigold garland band (festoon of blossoms across the span)
-	for i in range(9):
-		var u: float = float(i) / 8.0
-		var gz: float = lerpf(-1.85, 1.85, u)
-		var sag: float = sin(u * PI) * 0.28
-		var blossom := MeshInstance3D.new()
-		blossom.name = "ToranaGarland_%d" % i
-		blossom.mesh = MeshKit.sphere(0.11, 8, 6)
-		blossom.material_override = marigold if i % 2 == 0 else saffron
-		blossom.position = Vector3(0.0, 3.74 - sag, gz)
-		root.add_child(blossom)
-	return root
+	VillageBuilder.new(self).build_shrine()
 
 
 # ---------------------------------------------------------------------------
@@ -635,7 +318,7 @@ func _build_ruins() -> void:
 	var e := _extent(C, HX, HZ, -ang)
 	var base: float = e.x - 0.9
 	var top: float = e.y + 0.62
-	var k := Arch.Kit.new()
+	var k := ArchKit.Kit.new()
 	var bxf := Basis(Vector3.UP, ang)
 	# The floor is laid as individual slabs. A single clean slab read as a modern deck;
 	# gaps, tipped stones and missing corners are what makes it look abandoned.
@@ -847,7 +530,7 @@ func _build_camp() -> void:
 			continue
 		placed.append(q)
 		lean += 1
-		var lt := Arch.lean_to(lean * 9 + 4)
+		var lt := Arch.hide_lean_to(lean * 9 + 4)
 		_place_level(lt, q, _yaw_to(q, hearth), 1.8, 1.6, 0.15)
 		_vis(lt, 220.0)
 
@@ -1048,7 +731,7 @@ func _build_wayside() -> void:
 			continue
 		si += 1
 		var ws := Arch.shrine_small(si * 7)
-		_place_level(ws, q, _yaw_to(q, near.p), 1.3, 1.2, 0.08, 0.9, 0.90)
+		_place_level(ws, q, _yaw_to(q, near.p), 1.7, 1.7, 0.08, 0.9, 0.80)
 		_vis(ws, 280.0)
 		_poi.append({"name": "Wayside Shrine", "position": _gv(q), "radius": 5.0, "kind": "wayside"})
 
