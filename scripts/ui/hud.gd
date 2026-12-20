@@ -503,10 +503,10 @@ func quick_load() -> void:
 		return
 	if game != null and is_instance_valid(game) and game.has_method("load_game"):
 		if not bool(game.call("load_game", QUICK_SLOT)):
-			notes.push("Could not load", "Slot %d could not be read." % (QUICK_SLOT + 1), "warn")
+			notes.push("Could not load", GameState.last_load_message, "warn")
 		return
 	if not GameState.load_from_slot(QUICK_SLOT):
-		notes.push("Could not load", "Slot %d could not be read." % (QUICK_SLOT + 1), "warn")
+		notes.push("Could not load", GameState.last_load_message, "warn")
 
 
 func _toggle(panel: Control) -> void:
@@ -592,7 +592,7 @@ func set_paused(p: bool) -> void:
 func _apply_menu_state() -> void:
 	var open := not _stack.is_empty()
 	get_tree().paused = open
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	QuietMode.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED)
 	if cam_rig != null and is_instance_valid(cam_rig) and cam_rig.has_method("set_enabled"):
 		cam_rig.set_enabled(not open)
 	if player != null and is_instance_valid(player) and player.has_method("lock_input"):
@@ -602,7 +602,7 @@ func _apply_menu_state() -> void:
 
 func _to_main_menu() -> void:
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	QuietMode.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	AudioDirector.stop_music(0.8)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
@@ -624,6 +624,7 @@ static func launch(tree: SceneTree) -> Node:
 	session.add_child(hud)
 	var g := Game.new()
 	g.name = "Game"
+	g.show_loading = true
 	session.add_child(g)
 	var old := tree.current_scene
 	tree.root.add_child(session)
