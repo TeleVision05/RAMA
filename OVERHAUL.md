@@ -11,11 +11,11 @@ order of future work is in `ROADMAP.md`.
 |---|---|---|
 | Characters | **Replaced.** 46 rigged characters built in Blender on one skeleton | `tools/assets/cast/`, `assets/models/cast/`, `scripts/player/cast_*.gd`, `humanoid_model.gd` |
 | Animation | **Replaced.** One baked library of 60 clips and two grip poses | `tools/assets/retarget_anims.py`, `assets/models/cast/anim_library.glb` |
-| Buildings and props | **Replaced** for the village and the story sets: 39 models | `tools/assets/props/`, `assets/models/props/`, `scripts/world/prop_library.gd`, `village_builder.gd` |
+| Buildings and props | **Replaced** for the village and the story sets: 70 models (counted 2026-12-21; 39 when this file was first rewritten) | `tools/assets/props/`, `assets/models/props/`, `scripts/world/prop_library.gd`, `village_builder.gd` |
 | Vegetation | **Reworked** as leaf-cluster card canopies, plus nine added Indian species | `scripts/world/flora_*.gd`, `tools/assets/flora/gen_leaf_cards.py` |
 | Story | **New.** Six kandas, choices, virtues, bonds, a Grantha codex, free play | `scripts/story/` |
 | Rendering and atmosphere | Not started as a track | see `ROADMAP.md` |
-| Hilltop stone tower temple, ruins, story sets | **In progress on another branch, not merged.** Do not read this file as saying they are done | not in this tree |
+| Story sets, hilltop shrine, ruins | **Merged** (gate green on `1f478b1`, 2026-12-21). Ten sets; the shrine is the timber and brick `apsidal_chaitya`; ruins are brick and timber; `settlement.gd` split into `settlement_*.gd` | `scripts/world/story_plan*.gd`, `story_sets*.gd`, `architecture.gd`, `settlement_ruins.gd` |
 
 The first plan's rule that every plant be real geometry, never a flat card, did not survive:
 the forest is now built from leaf-cluster cards (`FloraCards`, `flora_cards.gd`). Whether that
@@ -52,8 +52,8 @@ spring settings, grips), `cast_modifier.gd` (grip, aim lean and head look laid o
 `cast_enemy.gd` (which model a villager or enemy is). Legacy `ProcRig` code is still in
 `scripts/player/proc_rig*.gd`.
 
-The four Quaternius Ultimate Modular character meshes (`assets/models/characters/*.glb`) are
-no longer used and are being removed. The runtime retargeter `humanoid_retarget.gd` is gone;
+The four Quaternius Ultimate Modular character meshes are no longer used and have been removed
+(`assets/models/characters/` no longer exists). The runtime retargeter `humanoid_retarget.gd` is gone;
 the test `tests/humanoid_retarget_test.gd` now guards the baked library instead.
 
 ### Animation
@@ -72,11 +72,26 @@ sources are in `tools/assets/kaykit/` (moved 2026-12-21; not imported or exporte
 
 One Blender script per prop in `tools/assets/props/` (`make_*.py`, helpers in `propkit.py` and
 `parts*.py`), built together by `tools/assets/props/build_all.sh` into `assets/models/props/`
-(39 `.glb` files). Colour is a shared palette texture, each surface pointing its UVs at one
+(70 `.glb` files on 2026-12-21: the village, the story sets, the ruins and the gather spots). Colour is a shared palette texture, each surface pointing its UVs at one
 texel, so props share a handful of materials and `StaticMerge` can batch them
 (`scripts/world/prop_library.gd`). `scripts/world/village_builder.gd` lays out Panchavati as a
 ring of houses round a green, with the tree shrine and well on it, a torana where the path
 enters, granaries and carts at the edge and the hermitage a little apart.
+
+### Story sets
+
+`scripts/world/story_plan*.gd` works out, from the world map alone, where each of ten sets
+stands (Vishvamitra's hermitage, Janaka's bow hall, the court of Ayodhya, Guha's landing,
+Rama's hermitages, Shabari's hut, the vanara hill, the causeway shore, Lanka's grove and
+pavilion); it runs before the forest and village so neither grows through a set.
+`story_sets*.gd` dresses each from `PropLibrary` models, and refuses a prop that would land on a
+quest point, an NPC's post or a gather spot. The hilltop shrine is `apsidal_chaitya`
+(timber and brick), the ruins are brick and timber (`settlement_ruins.gd`; `arch_ruins.gd` is
+gone), and the gather spots (fruit, roots, firewood, water) have models. The `sets` suite checks
+that every prop exists and stands on the ground, off the spawn circle and the roads. Checked from
+fixed cameras only, not by walking each set. Known: the Ashoka grove's brick plinth shows a thin
+gap on its downhill edge; the sabha, torana, tree shrine and vedika still use sandstone-coloured
+materials, and `arch_mats.gd` still has "carved" stone and flagstones.
 
 ### Forest
 
@@ -109,13 +124,20 @@ for free-play choices, `freeplay.gd`, `yuddha_end.gd` for the coronation and end
 2026-12-21: 46 choices, each with one canon option marked "As Valmiki tells it" (40 sourced to
 Valmiki, 6 invented errands marked as the spirit of the telling); 16 quests; 57 Grantha entries;
 25 NPCs; 6 endings. State (virtues, bonds, choice log, Grantha, chapter marks) is
-`story_state.gd` and is saved with the game. `tests/story_validate.gd` checks the data
+`story_state.gd` and is saved with the game (`max_arrows` too). Behaviour fixed after two code
+reviews and a re-review, each with a test: saving and loading are refused during a conversation;
+the pause menu's Save and Load, and Continue and Load on the title screen, all go through
+`Game.save_game`, `Game.load_game` and `Game.apply_state` (`MainMenu.restore_into`); a load repairs
+the chapter chain (a complete kanda whose successor never started starts it,
+`QuestSystem._reconcile_chain`); the in-game day advances at midnight (`Game._count_midnight`; it
+never did before, and the once-a-day offers and gather spots depend on it); repeatable free-play
+quests pay virtue and bond for the first 3 runs only (`StoryFreeplay.PAID_RUNS`). `tests/story_validate.gd` checks the data
 (banned words, missing nodes, unreachable lines) and `story_test.gd` walks it.
 
 ## Rules for every change
 
 1. **Verify by looking.** Render close-ups, read the PNGs. A claim without a screenshot is not a result.
-2. **`tools/run_tests.sh` must stay green.** 22 suites. Do not weaken a test to pass.
+2. **`tools/run_tests.sh` must stay green.** 23 suites (all passed on `1f478b1`, 2026-12-21). Do not weaken a test to pass.
 3. **Commit gate is real.** `gdlint` plus the fast suites run pre-commit. Never `--no-verify`.
 4. **Measure performance** with `tests/perf_test.gd` and `tests/probes/draw_audit.gd` on a quiet
    machine. The gate is 20 fps; the target is 60. Do not silently trade the whole frame for leaves.

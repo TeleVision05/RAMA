@@ -6,7 +6,7 @@ Godot 4.7.2, Forward+ (Metal). GDScript. As of 2026-12-21 the assets come from f
 |---|---|
 | terrain, water, sky, trees' structure, animals, monuments, weapons | GDScript mesh code in `scripts/` |
 | textures, sound, music | Python synthesisers in `tools/gen_*.py` |
-| characters (46), animation library, buildings and props (39) | Blender scripts in `tools/assets/`, committed as `.glb` in `assets/models/` |
+| characters (46), animation library, buildings and props (70) | Blender scripts in `tools/assets/`, committed as `.glb` in `assets/models/` |
 | leaf-card atlases | `tools/assets/flora/gen_leaf_cards.py` |
 
 The character bodies and the animation clips come from CC0 sources credited in
@@ -38,7 +38,7 @@ scripts/
 shaders/    terrain, sky, water, foliage, grass ...
 assets/     textures/ audio/      generated PNG + WAV
             models/cast/          46 character .glb, cast.json, anim_library.glb
-            models/props/         39 building and prop .glb
+            models/props/         70 building and prop .glb
 tools/      gd.sh                 dev loop wrapper; gen_*.py asset synthesisers
             assets/               Blender builders: cast/, props/, flora/, retarget_anims.py;
                                   kaykit/ holds the two KayKit clip files the retargeter reads
@@ -216,7 +216,8 @@ Dialogue actions are strings: `quest_start:q_shrine`, `quest_advance:q_shrine:la
 | `SkySystem` | world/sky_system.gd | day/night, sun/moon, fog, grading |
 | `RiverWater` | world/water.gd | river ribbon, waterfall, ponds |
 | `Vegetation` / `TreeBuilder` | world/vegetation.gd, tree_builder.gd | trees, grass, clutter, streaming |
-| `Settlement` / `VillageBuilder` / `PropLibrary` / `Arch` | world/settlement.gd, village_builder.gd, prop_library.gd, architecture.gd | village (laid out from the 39 prop models), shrine, ruins, camp |
+| `Settlement` / `VillageBuilder` / `PropLibrary` / `Arch` | world/settlement.gd (and `settlement_camp`, `_fields`, `_ford`, `_ruins`, `_solids`), village_builder.gd, prop_library.gd, architecture.gd | village (laid out from the prop models), the timber and brick `apsidal_chaitya`, brick-and-timber ruins, camp |
+| `StoryPlan` / `StorySets` | world/story_plan*.gd, story_sets*.gd | where the ten story sets stand, worked out from the `WorldMap` alone before the forest and village are built, and what dresses them from `PropLibrary`; the `sets` suite checks them |
 | `FloraCards` / `FloraSpecies` and `flora_*.gd` | world/ | leaf-cluster card canopies and 16 plant species ids |
 | `WorldVFX` / `Wildlife` | world/vfx.gd, wildlife.gd | atmosphere particles; deer, birds, monkeys, fish |
 | `Player` / `PlayerCamera` / `Weapons` / `Arrow` | player/ | the character and everything it does |
@@ -262,6 +263,14 @@ skins vertices on the CPU for every clip and asserts each body stays person-size
 
 Per character: a body atlas and a costume palette, so two draw calls (`tools/assets/cast/atlas.py`).
 
+Behaviour fixed after code review, each with a test (2026-12-21):
+
+- **Playback rate** goes through one path (`HumanoidModel`; one-shots restart without `stop()`).
+  Planted-foot speed measured 2.15 m/s at a 2.15 m/s walk, 5.07 at a 5.10 run and 8.82 at an
+  8.00 sprint, so sprint feet run about 10% fast (`tests/cast_test.gd`, `_check_rates`).
+- **Camera** (`PlayerCamera`): the swept free distance shortens the camera's whole offset, shoulder
+  included, and the player's body is hidden when the camera reaches the head.
+
 ## The story
 
 `scripts/story/`, six chapters (`StoryData.CHAPTERS`): `q_bala_kanda`, `q_ayodhya_kanda`,
@@ -283,6 +292,16 @@ Per character: a body atlas and a costume palette, so two draw calls (`tools/ass
   in the world.
 - **Checks:** `tests/story_validate.gd` walks all data (banned words, dangling nodes, unreachable
   lines, exactly one canon option per choice); `tests/story_test.gd` is the `story` suite.
+
+**Saving and loading.** `Game.save_game` and `load_game` refuse while a conversation or scene is
+open. Every route restores through the game's own `Game.apply_state`: the pause menu's Save and
+Load, and the title screen's Continue and Load via `MainMenu.restore_into` (which falls back to
+`SaveMenu.apply_loaded_state` only for a node without `apply_state`). A load repairs the chapter
+chain: `QuestSystem._reconcile_chain` starts the next kanda when one is complete and its successor
+never started. `max_arrows` is saved. The in-game day (`GameState.day`) advances when the clock
+passes midnight (`Game._count_midnight`); once-a-day offers and gather spots depend on it.
+Repeatable free-play quests pay virtue and bond for their first 3 runs only
+(`StoryFreeplay.PAID_RUNS`).
 
 Counts on 2026-12-21: 46 choices, 16 quests (6 chapter, 7 free play, 3 village), 57 Grantha
 entries, 25 NPCs, 6 endings.
@@ -358,12 +377,12 @@ the repo rather than living in one machine's `.git/`.
 ### The test gate
 
 `tools/run_tests.sh` (runner: `tools/run_tests.py`, suite table: `tools/gate_suites.py`)
-has 22 suites (counted from the table on 2026-12-21) and can run while someone is using the
+has 23 suites (counted from the table on 2026-12-21; all passed on `1f478b1`) and can run while someone is using the
 computer. Launch behaviour measured 2026-11-13:
 
 | suite kind | how it launches | what you see |
 |---|---|---|
-| logic (the 18 headless suites: parse, input, assets, worldmap, solids, meshkit, npclod, cast, failsafe, riggolden, mapgolden, retarget, terrain, playtest, audio, saveload, story, leaks) | `--headless --audio-driver Dummy` | nothing |
+| logic (the 19 headless suites: parse, input, assets, worldmap, solids, meshkit, npclod, cast, sets, failsafe, riggolden, mapgolden, retarget, terrain, playtest, audio, saveload, story, leaks) | `--headless --audio-driver Dummy` | nothing |
 | needs pixels or GPU timing (quests, perf, accept, ui) | `--embedded -d --ignore-error-breaks`: Godot's embedded display server renders with Metal into an off-screen layer; macOS lists the process as `BackgroundOnly` | nothing; the frontmost app never changes |
 | a plain windowed launch, even through `open -g -j` | not used | Godot calls `activateIgnoringOtherApps` when it shows its main window and becomes the frontmost app within 0.4 s |
 

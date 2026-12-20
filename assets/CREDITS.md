@@ -14,7 +14,7 @@ today. Re-check the source pages before a store release.
 | Textures (`assets/textures/*.png`) | `tools/gen_tex_*.py` | this repository | MIT |
 | Sound effects, ambience and music (`assets/audio/*.wav`) | `tools/gen_audio_*.py` | this repository | MIT |
 | UI icons and panel art | generated in `scripts/ui/` at run time | this repository | MIT |
-| Buildings and props (`assets/models/props/*.glb`, 39 models) | Blender scripts in `tools/assets/props/` | this repository | MIT |
+| Buildings and props (`assets/models/props/*.glb`, 70 models, counted 2026-12-21) | Blender scripts in `tools/assets/props/` | this repository | MIT |
 | Leaf-card atlases for the forest | `tools/assets/flora/gen_leaf_cards.py` | this repository | MIT |
 | The 46 characters (`assets/models/cast/*.glb`, with their `*_body_atlas`, `*_costume_palette` and face textures) | human bodies and skin, eye, brow, lash, teeth and tongue textures exported from MPFB2 (MakeHuman for Blender), then dressed, reshaped, rigged and atlased by `tools/assets/cast/` | https://extensions.blender.org/add-ons/mpfb/ and http://www.makehumancommunity.org/ | CC0 1.0 for the exported bodies and textures; the dress, head reshaping, fur and rig added by this project are MIT |
 | The animation library (`assets/models/cast/anim_library.glb`, 60 clips and two hand-grip poses) | baked offline by `tools/assets/retarget_anims.py` from the sources in the next three rows | this repository | MIT for the retargeting; the motion is from the sources below |
