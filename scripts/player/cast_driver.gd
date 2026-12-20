@@ -36,6 +36,7 @@ const STRIKE := {
 const SWING_CYCLE := ["melee_slash", "melee_diagonal", "melee_chop"]
 const UPPER := ["spine_", "clavicle_", "upperarm_", "lowerarm_", "hand_", "index_", "middle_", "ring_", "pinky_", "thumb_", "neck_", "head"]
 const IDLE_V := 0.15
+const AIR_GRACE := 0.18  # seconds without floor before a fall gets its own clip
 const RUN_IN := 2.5
 const RUN_OUT := 2.1
 const SPRINT_IN := 6.8
@@ -58,6 +59,7 @@ var _dodging: bool = false
 var _dead: bool = false
 var _air_max: float = 0.0
 var _was_air: bool = false
+var _lifted: bool = false  # this airborne spell began with a jump
 var _hurt_prev: float = 0.0
 var _hurt_cd: float = 0.0
 var _hit_flip: bool = false
@@ -86,14 +88,15 @@ func animate(delta: float, st: Dictionary) -> void:
 	if _tick % 16 == 1:
 		_scale = maxf(0.2, model.global_basis.get_scale().y * float(model.info.get("stature", 1.0)))
 	var speed: float = st.get("speed", 0.0)
-	_modifiers()
 	if _dead_check():
 		return
+	_modifiers()
 	_hurt_edge(delta)
 	_dodge_edge(st)
 	_swing_edge(st)
 	_aim_edge(st, speed)
 	_tick_action(speed)
+	_resume_aim(speed)
 	var full_action: bool = not _act.is_empty() and not _act_layered
 	if _t >= _lock_until and not full_action and not _dodging:
 		_locomotion(st, speed)
@@ -167,10 +170,14 @@ func _air(st: Dictionary) -> void:
 	_air_max = maxf(_air_max, air_t)
 	if not _was_air:
 		_was_air = true
+		_lifted = bool(st.get("rising", false))
 		_gait = ""
-		if air_t < 0.15:
+		# Only a real jump winds up; a kerb or a bump keeps the current clip for a moment.
+		if _lifted:
 			_one_shot("jump_start", 2.4, 0.5, 0.08)
 			return
+	if air_t < AIR_GRACE and not _lifted:
+		return
 	model.play("jump_idle", 0.2)
 
 
@@ -189,6 +196,9 @@ func _dead_check() -> bool:
 		if not _dead:
 			_dead = true
 			_end_action(false)
+			# A body does not keep aiming or looking: release both layers.
+			model.set_aim_pitch(0.0, 0.0)
+			model.set_look(Vector3.ZERO, 0.0)
 			model.play_once("death", 0.1, 1.0)
 			if amount >= 0.99:
 				model.anim_player.seek(model.clip_length("death"), true)
@@ -259,6 +269,13 @@ func _aim_edge(st: Dictionary, speed: float) -> void:
 		_release_due = false
 		if _aim_on or aw > 0.02:
 			_start_action("bow_release", 2.2, 0.55, false, "release", speed)
+
+
+## A one-shot (hit, jump, roll) ends the running draw or aim; when it is over and the bow
+## is still up, the aim pose comes straight back.
+func _resume_aim(speed: float) -> void:
+	if _aim_on and _act.is_empty() and _t >= _lock_until and not _dodging:
+		_start_action("bow_aim", 1.0, 1.0, true, "aim", speed)
 
 
 func _start_draw(st: Dictionary, speed: float) -> void:
@@ -445,7 +462,15 @@ func _modifiers() -> void:
 	else:
 		model.set_aim_pitch(0.0, 0.0)
 		model.set_look(rig.get("look_target"), look_w)
-	if _tick % 12 == 1:
+	if _tick % 6 == 1:
 		var holds: Dictionary = rig.get("hand_attach")
 		for side: String in ["L", "R"]:
-			model.set_grip(side, holds.has(side) and (holds[side] as Node3D).get_child_count() > 0)
+			model.set_grip(side, holds.has(side) and _holds_visible(holds[side] as Node3D))
+
+
+## A hand closes only round something that is drawn: a hidden sword is not in the fist.
+static func _holds_visible(attach: Node3D) -> bool:
+	for c in attach.get_children():
+		if c is Node3D and (c as Node3D).visible:
+			return true
+	return false

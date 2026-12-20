@@ -27,10 +27,12 @@ const AIMED := {"dist": 1.75, "height": 1.68, "side": 0.62, "fov": 46.0}
 ## Camera collision: the swept sphere's radius, the closest the camera may come to the
 ## head (so the player stays in frame), and how fast it recovers once the way is clear.
 const PROBE_RADIUS := 0.30
-const MIN_DIST := 0.70
+const HIDE_IN := 0.55  # nearer than this to the head the player's body is hidden
+const HIDE_OUT := 0.80
 const RECOVER_SPEED := 5.0
 const WORLD_MASK := 1 | 8
-var _dist_now: float = 4.35
+var _reach_now: float = 4.35
+var _hidden_body: bool = false
 var _probe: SphereShape3D
 var _blend: float = 0.0
 var _shake: float = 0.0
@@ -118,8 +120,10 @@ func _process(delta: float) -> void:
 	global_position = _follow + Vector3(0, height, 0)
 
 	_pivot.rotation = Vector3(pitch, yaw, 0.0)
-	_dist_now = _clear_distance(dist, side, delta)
-	cam.position = Vector3(side, 0.0, _dist_now)
+	var want_vec := Vector3(side, 0.0, dist)
+	_reach_now = _clear_reach(want_vec, delta)
+	cam.position = want_vec.normalized() * _reach_now
+	_fade_body(_reach_now)
 
 	# --- shake ------------------------------------------------------------
 	if _shake > 0.001:
@@ -145,26 +149,38 @@ func _process(delta: float) -> void:
 			cam.global_position = gp
 
 
-## How far back the camera may go along the pivot's +Z toward `want`, with `side` metres
-## of shoulder offset, before something solid is in the way.
-func _clear_distance(want: float, side: float, delta: float) -> float:
+## How far along `want` (pivot-local, shoulder offset included) the camera may go before
+## the swept sphere touches something solid. The whole vector shortens together, so the
+## shoulder offset comes in with the distance and the camera is never placed past the
+## free path. With no room the result is ~0: the camera sits at the top of the head.
+func _clear_reach(want: Vector3, delta: float) -> float:
 	var world3d := get_world_3d()
+	var full := want.length()
 	if world3d == null:
-		return want
+		return full
 	var from: Vector3 = _pivot.global_position
-	var goal: Vector3 = _pivot.global_transform * Vector3(side, 0.0, want)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _probe
 	q.transform = Transform3D(Basis.IDENTITY, from)
-	q.motion = goal - from
+	q.motion = _pivot.global_transform * want - from
 	q.collision_mask = WORLD_MASK
 	var hit: PackedFloat32Array = world3d.direct_space_state.cast_motion(q)
-	var free_frac: float = hit[0] if hit.size() > 0 else 1.0
-	var allowed: float = maxf(MIN_DIST, want * free_frac)
-	if allowed < _dist_now:
-		# Something is in the way: come in at once, never poke through it.
-		return allowed
-	return minf(allowed, _dist_now + RECOVER_SPEED * delta)
+	var allowed: float = full * (hit[0] if hit.size() > 0 else 1.0)
+	if allowed < _reach_now:
+		return allowed  # in at once, never through
+	return minf(allowed, _reach_now + RECOVER_SPEED * delta)
+
+
+## With the camera in or beside the head, the body would fill the lens: hide it.
+func _fade_body(reach: float) -> void:
+	var body: Variant = target.get("rig") if target != null else null
+	if not (body is Node3D):
+		return
+	if reach < HIDE_IN:
+		_hidden_body = true
+	elif reach > HIDE_OUT:
+		_hidden_body = false
+	(body as Node3D).visible = not _hidden_body
 
 
 func _on_hit_feedback(_pos: Vector3, strength: float, kind: String) -> void:

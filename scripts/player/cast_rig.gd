@@ -153,6 +153,16 @@ func _update_detail() -> void:
 		model.set_detail(near)
 
 
+## A corpse nobody is watching: put it in the last frame of its fall at once. True when done.
+func settle_dead() -> bool:
+	rig.set("dead_amount", 1.0)
+	driver.animate(0.0, {"speed": 0.0, "on_floor": true})
+	if model.anim_player.current_animation == "death":
+		model.anim_player.seek(model.clip_length("death"), true)
+	sync_joints(true)
+	return true
+
+
 func eye_centre() -> Vector3:
 	var e: Dictionary = rig.get("eye")
 	return ((e["L"] as Node3D).global_position + (e["R"] as Node3D).global_position) * 0.5

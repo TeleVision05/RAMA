@@ -99,6 +99,12 @@ func _rama(p: Player) -> void:
 	_press("aim", true)
 	await _physics(50)
 	await _shot("rama_aim_walk", p, Vector3(2.6, 1.3, -2.2), 1.2, 1)
+	# Hit while aiming: photographed just after the hit clip is over.
+	p.take_damage(8.0)
+	var th := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - th < 520:
+		await get_tree().process_frame
+	await _shot("rama_hit_while_aiming", p, Vector3(2.6, 1.3, -2.2), 1.2, 0)
 	_press("move_forward", false)
 	_press("aim", false)
 	await _physics(30)
@@ -197,22 +203,53 @@ func _game_camera() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(DIR + "/camera_spawn.png"))
 	print("[shot] camera_spawn.png")
-	# Back the player against a wall: walk the camera yaw around until a ray from the head
-	# going behind hits a solid within 1.5 m, then stand there.
+	await _against_wall(p, "camera_wall", 1)
+	await _against_wall(p, "camera_corner", 3)
+
+
+## Stand the player where at least `need` of eight 0.9 m rays at chest height hit a solid
+## (1 = against a wall, 3 = in a corner), then let the real camera settle and photograph.
+func _against_wall(p: Player, shot_name: String, need: int) -> void:
 	var space := p.get_world_3d().direct_space_state
-	var head := p.global_position + Vector3(0, 1.6, 0)
-	for k in 36:
-		var a := TAU * float(k) / 36.0
-		var d := Vector3(sin(a), 0, cos(a))
-		var q := PhysicsRayQueryParameters3D.create(head, head + d * 14.0)
-		q.collision_mask = 8
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			p.global_position = hit["position"] - d * 0.9
-			p.global_position.y = game.world.map.height_at(p.global_position.x, p.global_position.z)
-			game.cam.yaw = a
+	var origin := p.global_position
+	var best := Vector3.INF
+	var best_n := 0
+	for ix in range(-24, 25):
+		for iz in range(-24, 25):
+			var c := origin + Vector3(ix, 0.0, iz)
+			c.y = game.world.map.height_at(c.x, c.z)
+			var clear := PhysicsShapeQueryParameters3D.new()
+			var ball := SphereShape3D.new()
+			ball.radius = 0.3
+			clear.shape = ball
+			clear.transform = Transform3D(Basis.IDENTITY, c + Vector3(0, 1.0, 0))
+			clear.collision_mask = 1 | 8
+			if not space.intersect_shape(clear, 1).is_empty():
+				continue
+			var n := 0
+			var away := Vector3.ZERO
+			for k in 8:
+				var d := Vector3(sin(TAU * k / 8.0), 0, cos(TAU * k / 8.0))
+				var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 1.0, 0), c + Vector3(0, 1.0, 0) + d * 0.9)
+				q.collision_mask = 8
+				if not space.intersect_ray(q).is_empty():
+					n += 1
+					away += d
+			if n >= need and n > best_n and away.length() > 0.5:
+				best_n = n
+				best = c
+				p.set_meta("wall_dir", away.normalized())
+				if n >= need + 1:
+					break
+		if best_n >= need + 1:
 			break
+	if best == Vector3.INF:
+		print("[camera] no spot found for %s" % shot_name)
+		return
+	p.global_position = best
+	var wd: Vector3 = p.get_meta("wall_dir")
+	game.cam.yaw = atan2(wd.x, wd.z)
 	await _physics(120)
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(DIR + "/camera_wall.png"))
-	print("[shot] camera_wall.png")
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("%s/%s.png" % [DIR, shot_name]))
+	print("[shot] %s.png (%d rays hit)" % [shot_name, best_n])

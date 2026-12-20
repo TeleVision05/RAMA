@@ -146,6 +146,7 @@ var _swing: float = 0.0
 var _aim_w: float = 0.0
 ## How long the wind-up that is playing lasts: the cast clip is timed to land on its end.
 var _wind_d: float = 0.5
+var _corpse_set: bool = false
 var _aim_dir: Vector3 = Vector3.FORWARD
 var _pounce: float = 0.0
 var _maw: float = 0.0
@@ -491,6 +492,7 @@ func _enter(s: int) -> void:
 			_hurt_t = 0.30
 	if s != St.ATTACK:
 		_swing = 0.0
+		_aim_w = 0.0
 		_pounce = 0.0
 		_maw = 0.0
 
@@ -1413,11 +1415,14 @@ func take_damage(amount: float, source: Node = null, hit_pos: Vector3 = Vector3.
 
 	# Poise: a champion shrugs off a light hit and keeps swinging; a beast never does.
 	if crit or amount >= float(def.poise) or state == St.IDLE or state == St.PATROL:
-		if rig != null:
+		# A body only flinches when the state machine does: a hit shrugged off mid-swing must
+		# not cancel the swing clip while the damage window still opens.
+		var flinch: bool = state != St.ATTACK or amount >= float(def.poise) * 1.6
+		if rig != null and flinch:
 			rig.hurt_amount = clampf(amount / 28.0, 0.3, 1.0)
 		if beast != null:
 			beast.hurt_amount = clampf(amount / 28.0, 0.3, 1.0)
-		if state != St.ATTACK or amount >= float(def.poise) * 1.6:
+		if flinch:
 			_leaping = false
 			_enter(St.HURT)
 	elif state != St.ATTACK:
@@ -1509,11 +1514,8 @@ func _tick_dead(dt: float) -> void:
 		pos.y = lerpf(pos.y, gy, 1.0 - pow(0.001, dt))
 		_write_pos(pos)
 	if _focus_d >= ANIM_DIST:
-		if rig != null:
-			if rig.dead_amount < 1.0:
-				# No-one is watching: settle the body in its last frame at once.
-				rig.dead_amount = 1.0
-				rig.animate(0.0, {"speed": 0.0, "on_floor": true})
+		if rig != null and not _corpse_set:
+			_corpse_set = rig.settle_pose()  # no-one is watching: last frame of the fall at once
 		if beast != null:
 			beast.dead_amount = 1.0
 	if _dead_t > DESPAWN_DELAY:
