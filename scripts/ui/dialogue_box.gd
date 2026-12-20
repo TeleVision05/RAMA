@@ -11,7 +11,10 @@ extends Control
 ##
 ## API, as used by DialogueSystem:
 ##     var choice: int = await box.show_line(speaker, text, ["yes", "no"])
-## returns the chosen index, or -1 for a line with no choices. `close()` resolves any
+## returns the chosen index, or -1 for a line with no choices. A choice may also be a
+## Dictionary `{text, disabled, tag}`: a disabled one is drawn dimmed with its tag (such
+## as "[Karuna 65]") and can be neither highlighted nor chosen. Options are numbered,
+## and the number keys 1..9 pick them. `close()` resolves any
 ## pending call with -1 so a cancelled conversation cannot leave a coroutine hanging.
 
 signal line_shown(speaker: String, text: String)
@@ -42,6 +45,8 @@ var typing_sound: bool = true
 var _speaker: String = ""
 var _full: String = ""
 var _choices: Array = []
+var _locked: Array = []
+var _tags: Array = []
 var _sel: int = 0
 var _reveal: float = 0.0
 var _total: int = 0
@@ -113,10 +118,19 @@ func show_line(speaker: String, text: String, choices: Array = []) -> int:
 	_speaker = speaker
 	_full = text
 	_choices = []
+	_locked = []
+	_tags = []
 	for c in choices:
-		_choices.append(String(c))
+		if c is Dictionary:
+			_choices.append(String(c.get("text", "")))
+			_locked.append(bool(c.get("disabled", false)))
+			_tags.append(String(c.get("tag", "")))
+		else:
+			_choices.append(String(c))
+			_locked.append(false)
+			_tags.append("")
 	_choice_rects.clear()
-	_sel = 0
+	_sel = _first_open()
 	_reveal = 0.0
 	_cool = 0.13
 	_hint_t = 0.0
@@ -170,7 +184,12 @@ func selected_index() -> int:
 func move_selection(step: int) -> void:
 	if _choices.size() < 2:
 		return
-	_sel = wrapi(_sel + step, 0, _choices.size())
+	var i := _sel
+	for _k in range(_choices.size()):
+		i = wrapi(i + step, 0, _choices.size())
+		if not choice_locked(i):
+			_sel = i
+			break
 	AudioDirector.play_2d("ui_hover", -14.0)
 	queue_redraw()
 
@@ -182,6 +201,39 @@ func select(i: int) -> void:
 	queue_redraw()
 
 
+## True for an option the player cannot take yet.
+func choice_locked(i: int) -> bool:
+	return i >= 0 and i < _locked.size() and bool(_locked[i])
+
+
+func choice_tag(i: int) -> String:
+	return String(_tags[i]) if i >= 0 and i < _tags.size() else ""
+
+
+func _first_open() -> int:
+	for i in range(_locked.size()):
+		if not bool(_locked[i]):
+			return i
+	return 0
+
+
+## Number keys 1..9 pick an option once the line has finished typing.
+func _input(e: InputEvent) -> void:
+	if not _open or not _waiting or _choices.is_empty() or _reveal < float(_total):
+		return
+	if not (e is InputEventKey) or not (e as InputEventKey).pressed or (e as InputEventKey).echo:
+		return
+	var i: int = int((e as InputEventKey).keycode) - int(KEY_1)
+	if i < 0 or i >= _choices.size() or i > 8:
+		return
+	get_viewport().set_input_as_handled()
+	if choice_locked(i):
+		AudioDirector.play_2d("ui_close", -12.0)
+		return
+	_sel = i
+	press_confirm()
+
+
 ## Advance, or commit the highlighted reply. Typing is skipped first, exactly as a
 ## player mashing the key would expect.
 func press_confirm() -> void:
@@ -189,6 +241,9 @@ func press_confirm() -> void:
 		return
 	if _reveal < float(_total):
 		skip_typing()
+		return
+	if not _choices.is_empty() and choice_locked(_sel):
+		AudioDirector.play_2d("ui_close", -12.0)
 		return
 	_result = _sel if not _choices.is_empty() else -1
 	if _choices.is_empty():
@@ -301,7 +356,7 @@ func _gui_input(e: InputEvent) -> void:
 		if _reveal >= float(_total) and not _choices.is_empty():
 			var mp: Vector2 = (e as InputEventMouseMotion).position
 			for i in range(_choice_rects.size()):
-				if _choice_rects[i].has_point(mp):
+				if _choice_rects[i].has_point(mp) and not choice_locked(i):
 					if _sel != i:
 						_sel = i
 						AudioDirector.play_2d("ui_hover", -14.0)
@@ -320,7 +375,7 @@ func _gui_input(e: InputEvent) -> void:
 				accept_event()
 				return
 			for i in range(_choice_rects.size()):
-				if _choice_rects[i].has_point(mb.position):
+				if _choice_rects[i].has_point(mb.position) and not choice_locked(i):
 					_sel = i
 					press_confirm()
 					accept_event()
@@ -543,12 +598,20 @@ func _draw_choices(_inner: Rect2) -> void:
 		else:
 			draw_rect(Rect2(row.position.x, row.end.y - 1.0, row.size.x, 1.0), Color(0.35, 0.27, 0.17, 0.14), true)
 		var col: Color = INK if i == _sel else INK_SOFT
+		var base_y: float = y + (row.size.y - float(_fs_choice)) * 0.5 + asc * 0.94
+		var tag_w: float = 0.0
+		if choice_locked(i):
+			col = Color(INK_SOFT.r, INK_SOFT.g, INK_SOFT.b, 0.50)
+			var tag: String = choice_tag(i)
+			tag_w = font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_hint).x + round(14.0 * _ui)
+			var tag_pos := Vector2(x + w - tag_w + round(8.0 * _ui), base_y)
+			draw_string(font, tag_pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_hint, Color(SAFFRON.r, SAFFRON.g, SAFFRON.b, 0.85))
 		draw_string(
 			font,
-			Vector2(x + round(26.0 * _ui), y + (row.size.y - float(_fs_choice)) * 0.5 + asc * 0.94),
-			_choices[i],
+			Vector2(x + round(26.0 * _ui), base_y),
+			"%d.  %s" % [i + 1, _choices[i]],
 			HORIZONTAL_ALIGNMENT_LEFT,
-			w - round(30.0 * _ui),
+			w - round(30.0 * _ui) - tag_w,
 			_fs_choice,
 			col
 		)

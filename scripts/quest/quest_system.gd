@@ -203,6 +203,8 @@ func start_quest(qid: String) -> bool:
 	if q == null:
 		push_warning("[quest] unknown quest: " + qid)
 		return false
+	if q.repeatable and state_of(qid) == Quest.STATE_COMPLETE:
+		_reset_for_repeat(qid)
 	if state_of(qid) != Quest.STATE_NOT_STARTED:
 		return false
 	if not prereq_met(q.prerequisites):
@@ -218,6 +220,16 @@ func start_quest(qid: String) -> bool:
 	_sync_world()
 	_update_marker(true)
 	return true
+
+
+## A finished repeatable quest goes back to the start: its record is cleared and its
+## ambush may be put in the world again. The flag `done_<id>` keeps the count.
+func _reset_for_repeat(qid: String) -> void:
+	GameState.quests.erase(qid)
+	for key in _spawned.keys():
+		if String(key).begins_with(qid + "/"):
+			_spawned.erase(key)
+			_spawn_ids.erase(key)
 
 
 func advance_quest(qid: String, oid: String, amount: int = 1) -> void:
@@ -278,6 +290,8 @@ func complete_quest(qid: String) -> bool:
 	d["objectives"] = objs
 	d["state"] = Quest.STATE_COMPLETE
 	GameState.quests[qid] = d
+	if q.repeatable:
+		GameState.set_flag("done_" + qid, int(GameState.get_flag("done_" + qid, 0)) + 1)
 	# Same as `start_quest`: the interface's own card comes off this signal, and the
 	# reward's line is the second and last thing the player is told — in that order,
 	# so the cards read "Quest complete" and then what it was worth.
