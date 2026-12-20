@@ -69,6 +69,7 @@ var eye := {}  # "L"/"R" -> Node3D, rotates to track what the head is looking at
 var skirt_node: Node3D  # the dhoti / lungi / sari, swung by velocity
 var sash_node: Node3D  # the uttariya or pallu, lighter and quicker
 var humanoid_model: HumanoidModel = null
+var _cast: CastRig = null  # set in model mode: a skinned cast member drives everything
 
 # --- animation state -------------------------------------------------------
 var stride_phase: float = 0.0

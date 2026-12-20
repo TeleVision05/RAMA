@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$ROOT/tools/assets/.sources"
-KAY="$ROOT/assets/models/characters/anims"
+KAY="$ROOT/tools/assets/kaykit"
 U1="$(find "$SRC" -name 'AnimationLibrary_Godot_Standard.glb' | head -1)"
 U2="$(find "$SRC" -name 'UAL2_Standard.glb' | head -1)"
 [ -n "$U1" ] && [ -n "$U2" ] || { echo "sources missing: run tools/assets/fetch_sources.sh"; exit 1; }

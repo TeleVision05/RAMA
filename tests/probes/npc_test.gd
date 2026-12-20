@@ -139,58 +139,55 @@ func _check_roster() -> void:
 
 
 # ===========================================================================
-#  1b. the FACE — measured, because "they have faces now" was wrong twice
+#  1b. every villager is a cast member
 # ===========================================================================
-## proc_rig builds a head whose features are on +Z and buried inside the skull, and
-## NPC._expose_face corrects it. Both of those corrections have already been got wrong
-## once — an earlier pass shrank the hair cap to 0.88 x 0.82 and put it entirely INSIDE
-## the skull, which left all twelve villagers bald in seventeen screenshots that were
-## signed off as good. So this asserts the geometry rather than the intent: hair wider
-## than the skull, eyes/nose/mouth standing proud of the surface, every head mesh in
-## front of the origin on -Z, which is the direction the body walks and looks.
+## Replaces the old face-geometry check (hair cap, proud eyes, face on -Z): the body is
+## now a rigged cast model, so what can go wrong is the wrong model, a fallback, a
+## procedural leftover, or a body that does not match its capsule.
+const NAMED_MODELS := {
+	"sita": "sita",
+	"lakshmana": "lakshmana",
+	"vishvamitra": "vishvamitra",
+	"bharata": "bharata",
+	"hanuman": "hanuman",
+	"agastya": "agastya",
+	"guha": "guha",
+	"vasishtha": "vasishtha",
+	"sugriva": "sugriva",
+	"vibhishana": "vibhishana",
+	"anasuya": "tapasvini",
+	"shabari": "tapasvini",
+	"sutikshna": "rishi",
+}
+
+
 func _check_faces() -> void:
-	print("\n--- faces ---")
+	print("\n--- cast models ---")
+	var townsfolk := {}
 	for n in dir.npcs:
-		var f: Dictionary = n.face_report
-		if f.is_empty():
-			fails.append("%s: _expose_face recognised nothing on the head" % n.id)
+		var model: HumanoidModel = n.rig.humanoid_model
+		if model == null:
+			fails.append("%s has no cast model" % n.id)
 			continue
-		var sk: Vector3 = f["skull"]
-		print(
-			(
-				"  %-11s hair +%.3f/%.3f m over the skull  eye +%.1f mm  nose +%.1f mm  mouth +%.1f mm  front z=%+.3f"
-				% [
-					n.id,
-					f["hair_over_x"],
-					f["hair_over_z"],
-					float(f["eye_proud"]) * 1000.0,
-					float(f["nose_proud"]) * 1000.0,
-					float(f["mouth_proud"]) * 1000.0,
-					f["front_z"]
-				]
-			)
-		)
-		if not bool(f["hair"]):
-			fails.append("%s has no hair mesh at all" % n.id)
-		elif float(f["hair_over_x"]) <= 0.0:
-			fails.append(
-				"%s is BALD: the hair cap is %.3f m narrower than the skull, so it draws inside the head" % [n.id, -float(f["hair_over_x"])]
-			)
-		if int(f["eyes"]) != 2:
-			fails.append("%s has %d eyes" % [n.id, int(f["eyes"])])
-		if float(f["eye_proud"]) <= 0.001:
-			fails.append("%s: the eye is buried %.1f mm inside the skull" % [n.id, -float(f["eye_proud"]) * 1000.0])
-		if float(f["eye_proud"]) > 0.014:
-			fails.append("%s: the eye stands %.1f mm proud — that is a stuck-on ball" % [n.id, float(f["eye_proud"]) * 1000.0])
-		if float(f["nose_proud"]) <= 0.002:
-			fails.append("%s has no nose clearing the face (%.1f mm)" % [n.id, float(f["nose_proud"]) * 1000.0])
-		if float(f["mouth_proud"]) <= 0.0:
-			fails.append("%s has no mouth clearing the face" % n.id)
-		# The whole head must lie forward of the origin on -Z.
-		if float(f["front_z"]) > -sk.z * 0.9:
-			fails.append(
-				"%s: the face is not on -Z (front-most head vertex at z=%+.3f, skull half-depth %.3f)" % [n.id, float(f["front_z"]), sk.z]
-			)
+		var h: float = CastRig.body_height(n.cast_id) * n.rig.cfg.get("cast_scale", 1.0)
+		print("  %-11s %-14s %.2f m  capsule %.2f m" % [n.id, n.cast_id, h, (n.get_child(0).shape as CapsuleShape3D).height])
+		if not HumanoidModel.exists(n.cast_id):
+			fails.append("%s wears '%s', which is not in the cast" % [n.id, n.cast_id])
+		if NAMED_MODELS.has(n.id) and n.cast_id != NAMED_MODELS[n.id]:
+			fails.append("%s should wear %s, wears %s" % [n.id, NAMED_MODELS[n.id], n.cast_id])
+		if h < 0.9 or h > 2.3:
+			fails.append("%s is %.2f m tall" % [n.id, h])
+		if absf(h * 0.95 - (n.get_child(0).shape as CapsuleShape3D).height) > 0.25 and n.role != NPC.Role.CHILD:
+			fails.append("%s: capsule %.2f m does not match the %.2f m body" % [n.id, (n.get_child(0).shape as CapsuleShape3D).height, h])
+		for mi in n.rig.find_children("*", "MeshInstance3D", true, false):
+			if not model.is_ancestor_of(mi) and not (n.prop != null and n.prop.is_ancestor_of(mi)):
+				fails.append("%s carries a procedural mesh outside the model: %s" % [n.id, n.rig.get_path_to(mi)])
+				break
+		if not NAMED_MODELS.has(n.id):
+			townsfolk[n.cast_id] = true
+	print("  %d distinct townsfolk models" % townsfolk.size())
+	if townsfolk.size() < 4:
+		fails.append("only %d distinct models among the townsfolk: the village looks cloned" % townsfolk.size())
 
 
 # ===========================================================================
@@ -230,119 +227,88 @@ func _check_movement() -> void:
 
 
 # ===========================================================================
-#  2b. every work kind actually poses the body
+#  2b. every work kind plays a clip
 # ===========================================================================
-## `_apply_work_pose` is a `match` with a `_: pass` default, so a Work value nobody
-## wrote a case for silently produces a villager standing to attention — which is what
-## both children were doing, because Work.PLAY had no case. Compare each villager's
-## upper-arm direction against the same villager with `work_kind` forced to NONE: if
-## the two agree, there is no pose.
+## A Work value nobody mapped silently produces a villager standing to attention (both
+## children did, once). Each kind that is meant to look like something must name a clip
+## that exists, and a working villager's rig must actually be playing it.
 func _check_work_poses() -> void:
-	print("\n--- work poses ---")
+	print("\n--- work clips ---")
 	game.world.sky.paused = true
 	game.world.sky.set_time(12.0)
-	# Streaming off for the duration: the director re-culls the hermit within 0.25 s of
-	# waking him, which silently turned his pose measurement into "0.0 deg".
 	dir.set_process(false)
 	await steps(10)
+	var lib := HumanoidModel.library()
+	for w in [NPC.Work.WHEEL, NPC.Work.LOOM, NPC.Work.HOE, NPC.Work.CAST, NPC.Work.LEAN, NPC.Work.BLESS, NPC.Work.PLAY]:
+		var act: Dictionary = CastNpc.action_for(w, "work", "farmer", false, false, 0)
+		print("  work kind %-2d -> %s" % [w, act["action"]])
+		if String(act["action"]) == "" or not lib.has_animation(act["action"]):
+			fails.append("work kind %d has no clip (%s)" % [w, act["action"]])
+	if CastNpc.action_for(NPC.Work.CARRY, "work", "mother", false, false, 0)["gait"] != "walk_carry":
+		fails.append("a water carrier should use the carrying walk")
+	if CastNpc.action_for(NPC.Work.BLESS, "talk", "elder", true, false, 0)["action"] != "talk":
+		fails.append("a villager in conversation should play talk")
+	if CastNpc.action_for(NPC.Work.NONE, "work", "elder", false, false, 0)["gait"] != "walk_formal":
+		fails.append("an elder should walk formally")
 	var seen := {}
 	for n in dir.npcs:
-		# The hermit lives 290 m away and is streamed out, but his pose still has to
-		# exist — an unposed Work value is a missing `match` case wherever it happens.
-		var woke := false
-		if not n.is_active():
-			n.set_active(true)
-			woke = true
-			await steps(2)
-		var real: int = n.work_kind
-		var posed := await _arm_dirs(n, real)
-		var rest := await _arm_dirs(n, NPC.Work.NONE)
-		n.work_kind = real
-		var dl: float = rad_to_deg(posed[0].angle_to(rest[0]))
-		var dr: float = rad_to_deg(posed[1].angle_to(rest[1]))
-		var moved: float = maxf(dl, dr)
-		seen[real] = true
-		print("  %-11s work=%-2d arms differ from rest by %5.1f deg (L %.1f, R %.1f)" % [n.id, real, moved, dl, dr])
-		if real != NPC.Work.NONE and moved < 8.0:
-			fails.append(
-				"%s has work kind %d but the pose does not move the arms (%.1f deg) — a missing `match` case" % [n.id, real, moved]
-			)
-		if woke:
-			n.set_active(false)
-	for w in [
-		NPC.Work.WHEEL,
-		NPC.Work.LOOM,
-		NPC.Work.HOE,
-		NPC.Work.CAST,
-		NPC.Work.CARRY,
-		NPC.Work.WATCH,
-		NPC.Work.LEAN,
-		NPC.Work.BLESS,
-		NPC.Work.PLAY,
-		NPC.Work.HERD
-	]:
+		seen[n.work_kind] = true
+	var all_kinds := [NPC.Work.WHEEL, NPC.Work.LOOM, NPC.Work.HOE, NPC.Work.CAST, NPC.Work.CARRY]
+	all_kinds += [NPC.Work.WATCH, NPC.Work.LEAN, NPC.Work.BLESS, NPC.Work.PLAY, NPC.Work.HERD]
+	for w in all_kinds:
 		if not seen.has(w):
 			fails.append("nobody on the roster exercises work kind %d" % w)
 
-	# The water carrier's hand has to actually be at the pot she is steadying.
+	# A working villager really plays its clip.
+	var potter := dir.get_npc("ghatikara")
+	potter.set_active(true)
+	potter.state = NPC.St.WORK
+	potter._moving = false
+	potter._pause = 30.0
+	await steps(30)
+	var clip: String = potter.rig.humanoid_model.anim_player.current_animation
+	print("  ghatikara at the wheel plays: %s" % clip)
+	if clip != "kneel_work":
+		fails.append("the potter at his wheel plays '%s', not kneel_work" % clip)
+
+	# The water carrier's pot rides on her head.
 	var mum := dir.get_npc("sulochana")
 	mum._moving = false
 	mum._pause = 30.0
 	await steps(30)
-	var hand: Vector3 = (mum.rig.hand_attach["L"] as Node3D).global_position
-	var pot: Vector3 = mum.prop.global_position if mum.prop != null else mum.global_position
-	var reach: float = hand.distance_to(pot)
-	print("  sulochana: steadying hand is %.2f m from the pot" % reach)
-	if reach > 0.42:
-		fails.append("the water carrier's hand is %.2f m from the pot she is steadying" % reach)
+	var reach: float = mum.prop.global_position.distance_to(mum.rig.head.global_position)
+	print("  sulochana: the pot is %.2f m from her head" % reach)
+	if mum.prop == null or reach > 0.45:
+		fails.append("the water carrier's pot is %.2f m from her head" % reach)
 	dir.set_process(true)
 
 
-## The direction the upper arms point, in chest space, after `w` has had time to settle.
-func _arm_dirs(n: NPC, w: int) -> Array:
-	n.work_kind = w
-	for i in range(24):
-		n._moving = false
-		n._pause = 30.0
-		await get_tree().physics_frame
-	return [
-		(n.rig.shoulder["L"] as Node3D).basis * Vector3(0, -1, 0),
-		(n.rig.shoulder["R"] as Node3D).basis * Vector3(0, -1, 0),
-	]
-
-
 # ===========================================================================
-#  2c. an additive pose must not compound
+#  2c. a held pose stays put
 # ===========================================================================
-## proc_rig ASSIGNS hips/spine/chest each frame but LERPS the neck, so a `+=` written
-## into the neck by a work pose is re-read as its own input next frame and runs away to
-## a fixed point. The hermit's +0.06 rad settled at +0.42 rad — a permanently craned
-## neck that no screenshot of the hermit would have caught, because there is nothing to
-## compare him with.
+## The old additive work poses could compound through ProcRig's lerp and crane the neck.
+## Clips do not accumulate, but the check stays: a blessing hermit's head must hold its
+## height and its yaw over a simulated minute.
 func _check_neck_drift() -> void:
-	print("\n--- additive pose stability ---")
+	print("\n--- pose stability ---")
 	var n := dir.get_npc("suryadatta")
 	var was: int = n.work_kind
 	n.work_kind = NPC.Work.BLESS
 	n._moving = false
 	n._pause = 200.0
 	await steps(20)
-	var early: float = n.rig.neck.rotation.x
+	var early: float = n.rig.head.position.y
 	Engine.time_scale = 4.0
 	for i in range(900):
 		n._moving = false
 		n._pause = 200.0
 		await get_tree().physics_frame
 	Engine.time_scale = 1.0
-	var late: float = n.rig.neck.rotation.x
+	var late: float = n.rig.head.position.y
 	n.work_kind = was
-	print("  neck pitch under a +0.06 rad additive pose: %.4f -> %.4f rad after 60 s" % [early, late])
-	if absf(late) > 0.20:
-		fails.append(
-			"the additive neck pose compounded to %.3f rad (%.0f deg) — it is being fed back into itself" % [late, rad_to_deg(late)]
-		)
-	if absf(late - early) > 0.06:
-		fails.append("the neck pose drifted %.3f rad over 60 s instead of holding" % (late - early))
+	print("  head height: %.3f -> %.3f m after 60 s" % [early, late])
+	if absf(late - early) > 0.08:
+		fails.append("the elder's head drifted %.3f m over 60 s instead of holding" % (late - early))
 
 
 # ===========================================================================

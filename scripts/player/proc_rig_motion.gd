@@ -8,6 +8,9 @@ extends ProcRigDetail
 ##   speed (planar m/s), vel (local-space velocity), on_floor, air_time,
 ##   crouch, dodge (0..1), state (String)
 func animate(delta: float, st: Dictionary) -> void:
+	if _cast != null:
+		_cast.animate(delta, st)
+		return
 	_t += delta
 	var speed: float = st.get("speed", 0.0)
 	var on_floor: bool = st.get("on_floor", true)
@@ -72,57 +75,31 @@ func animate(delta: float, st: Dictionary) -> void:
 	if dead_amount > 0.001:
 		_pose_dead(dead_amount)
 
-	if humanoid_model != null:
-		_animate_humanoid_model(delta, st)
+
+## Model mode: when the config names a cast member, build that skinned character and
+## its joint nodes and nothing procedural (see CastRig). False means build as usual.
+func _build_cast() -> bool:
+	var id := String(cfg.get("model", ""))
+	if id == "":
+		return false
+	_cast = CastRig.new()
+	if not _cast.build(self, id, float(cfg.get("cast_scale", 1.0))):
+		_cast = null
+		return false
+	humanoid_model = _cast.model
+	return true
 
 
-func _hide_procedural_meshes() -> void:
-	if skirt_node:
-		skirt_node.visible = false
-	if sash_node:
-		sash_node.visible = false
-	var joints: Array[Node3D] = [hips, spine, chest, neck, head]
-	for side in ["L", "R"]:
-		if shoulder.has(side):
-			joints.append(shoulder[side])
-		if elbow.has(side):
-			joints.append(elbow[side])
-		if hand.has(side):
-			joints.append(hand[side])
-		if thigh.has(side):
-			joints.append(thigh[side])
-		if knee.has(side):
-			joints.append(knee[side])
-		if ankle.has(side):
-			joints.append(ankle[side])
-	for j in joints:
-		if j != null:
-			for c in j.get_children():
-				if c is MeshInstance3D:
-					(c as MeshInstance3D).visible = false
+## Tell a model-mode rig the bow has just been loosed (no effect on a procedural rig).
+func release_bow() -> void:
+	if _cast != null:
+		_cast.driver.release()
 
 
-func _animate_humanoid_model(_delta: float, st: Dictionary) -> void:
-	if humanoid_model == null:
-		return
-	var speed: float = st.get("speed", 0.0)
-	var on_floor: bool = st.get("on_floor", true)
-	if dead_amount > 0.1:
-		humanoid_model.play("death")
-	elif hurt_amount > 0.1:
-		humanoid_model.play("hit")
-	elif attack_swing > 0.05:
-		humanoid_model.play("melee_slash", 0.1, 1.4)
-	elif aim_weight > 0.05:
-		humanoid_model.play("bow_aim", 0.15)
-	elif not on_floor:
-		humanoid_model.play("jump_idle", 0.15)
-	elif speed > 2.8:
-		humanoid_model.play("run", 0.2, clampf(speed / 3.0, 0.8, 1.6))
-	elif speed > 0.12:
-		humanoid_model.play("walk", 0.2, clampf(speed / 1.4, 0.7, 1.4))
-	else:
-		humanoid_model.play("idle", 0.25)
+## Hand the animation clock to animate() (distant characters pose at a lower rate).
+func set_pose_manual(on: bool) -> void:
+	if _cast != null:
+		_cast.set_manual(on)
 
 
 func _animate_legs(_delta: float, speed: float, stride: float, moving: float, on_floor: bool, air_tuck: float, dodge: float) -> void:

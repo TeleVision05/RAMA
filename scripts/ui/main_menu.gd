@@ -386,7 +386,7 @@ class TitleArt:
 			self,
 			fe,
 			Vector2(x + 6, y + 62.0),
-			"THE EPIC OF THE VALMIKI RAMAYANA  ·  PANCHAVATI & THE FIVE KANDAS",
+			"THE EPIC OF THE VALMIKI RAMAYANA  ·  SIX KANDAS, FROM AYODHYA TO LANKA",
 			UITheme.FS_TINY,
 			Color(UITheme.SAFFRON_PALE.r, UITheme.SAFFRON_PALE.g, UITheme.SAFFRON_PALE.b, 0.92)
 		)
@@ -415,7 +415,7 @@ class TitleArt:
 			self,
 			fe,
 			Vector2(x + 6, size.y - 46.0),
-			"GODOT 4.7  ·  PROCEDURAL WORLD  ·  CHARACTERS: QUATERNIUS & KAYKIT (CC0)",
+			"GODOT 4.7  ·  BODIES: MAKEHUMAN (CC0)  ·  MOTION: QUATERNIUS & KAYKIT (CC0)",
 			UITheme.FS_TINY,
 			Color(UITheme.PARCHMENT_FAINT.r, UITheme.PARCHMENT_FAINT.g, UITheme.PARCHMENT_FAINT.b, 0.55)
 		)
