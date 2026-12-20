@@ -24,14 +24,14 @@ extends RefCounted
 ## it at ninety-odd call sites, `Surf.quad()` takes the normal the face is supposed to
 ## show and flips the winding itself.
 
-enum Species { BANYAN, PALM, MANGO, SAL, DEAD, BUSH, ROCK }
+enum Species { BANYAN, PALM, MANGO, SAL, DEAD, BUSH, ROCK, PIPAL, ASHOKA, JAMUN, ARJUNA, BAMBOO, PLANTAIN, TULSI, KUSHA, LOTUS }
 enum Lod { FULL, MID, FAR }
 
-const SPECIES_COUNT := 7
+const SPECIES_COUNT := 16
 const LOD_COUNT := 3
 const VARIANTS := 3
 
-const SPECIES_NAMES := ["banyan", "palm", "mango", "sal", "dead", "bush", "rock"]
+const SPECIES_NAMES := FloraSpecies.NAMES
 
 static var _mesh_cache: Dictionary = {}
 static var _leaf_mats: Dictionary = {}
@@ -72,6 +72,8 @@ const CLUTTER_END := 78.0  # bushes and boulders simply end; they have no billbo
 # --- Species table ---------------------------------------------------------
 ## `alt` is the texture name for bases generated without an `_albedo` suffix.
 static func profile(species: int) -> Dictionary:
+	if species >= FloraSpecies.PIPAL:
+		return FloraSpecies.profile(species)
 	match species:
 		Species.BANYAN:
 			return {
@@ -194,6 +196,18 @@ static func profile(species: int) -> Dictionary:
 			}
 
 
+## Species with no billboard LOD: they simply end at CLUTTER_END.
+static func is_clutter(species: int) -> bool:
+	return (
+		species == Species.BUSH
+		or species == Species.ROCK
+		or species == Species.PLANTAIN
+		or species == Species.TULSI
+		or species == Species.KUSHA
+		or species == Species.LOTUS
+	)
+
+
 # --- Mesh accumulator ------------------------------------------------------
 class Surf:
 	var v := PackedVector3Array()
@@ -264,8 +278,14 @@ static func mesh(species: int, variant: int, lod: int) -> ArrayMesh:
 	# height and lean and the hand-over does not jump.
 	rng.seed = 0x5241_4D41 ^ (species * 7919 + variant * 104729)
 
-	if lod == Lod.FAR:
+	if lod == Lod.FAR and not is_clutter(species):
 		_build_far(bark, leaf, rng, species, variant)
+	elif species >= Species.PIPAL:
+		var eff: int = Lod.MID if lod == Lod.FAR else lod
+		if species == Species.PIPAL or species == Species.ASHOKA or species == Species.JAMUN or species == Species.ARJUNA:
+			FloraTrees.build(bark, leaf, rng, species, variant, eff)
+		else:
+			FloraPlants.build(bark, leaf, rng, species, variant, eff)
 	else:
 		match species:
 			Species.BANYAN:
@@ -309,7 +329,7 @@ static func triangles(species: int, variant: int, lod: int) -> int:
 ## Ramp + dither role for one (species, LOD). `x` is the fade ramp, `y` is whether the
 ## dither is active at all and `z` whether this is the finer half of a pair.
 static func lod_ramp(species: int, lod: int) -> Dictionary:
-	var clutter := species == Species.BUSH or species == Species.ROCK
+	var clutter := is_clutter(species)
 	match lod:
 		Lod.FULL:
 			return {"r": Vector4(-2.0, -1.0, 1.0e5, 1.1e5), "d": false, "inv": false}
@@ -331,6 +351,11 @@ static func leaf_material(species: int, lod: int) -> ShaderMaterial:
 		return _leaf_mats[key]
 	var p := profile(species)
 	var m := ShaderMaterial.new()
+	if FloraSpecies.has_cards(species):
+		FloraMats.configure_card(m, species, lod, lod_ramp(species, lod), LOD_JITTER, float(p.sway))
+		_leaf_mats[key] = m
+		_all_mats.append(m)
+		return m
 	m.shader = load("res://shaders/foliage.gdshader")
 	# FULL and MID are real leaf geometry and take the single-blade lamina texture,
 	# whose UV space IS the leaf. Only FAR is still a card, and a card still wants the
@@ -453,8 +478,7 @@ static func _get_bark_shader() -> Shader:
 
 
 # --- Trunk / branch geometry ----------------------------------------------
-## A tapered tube through `pts`. Frames are propagated (each ring reuses the previous
-## ring's U axis, re-orthogonalised) so a curved branch does not corkscrew its bark.
+## A tapered tube through `pts`; implemented in FloraKit so the flora builders can share it.
 static func _tube(
 	s: Surf,
 	pts: PackedVector3Array,
@@ -466,58 +490,7 @@ static func _tube(
 	flute: float,
 	flute_phase: float
 ) -> void:
-	var count := pts.size()
-	if count < 2:
-		return
-	var rings: Array[PackedInt32Array] = []
-	var u_axis := Vector3.RIGHT
-	var run := 0.0
-	var circ: float = maxf(radii[0], 0.02) * TAU
-	var u_rep: float = maxf(1.0, roundf(circ / 2.2))
-
-	for i in range(count):
-		var fwd: Vector3
-		if i == 0:
-			fwd = (pts[1] - pts[0])
-		elif i == count - 1:
-			fwd = (pts[i] - pts[i - 1])
-		else:
-			fwd = (pts[i + 1] - pts[i - 1])
-		if fwd.length_squared() < 1e-8:
-			fwd = Vector3.UP
-		fwd = fwd.normalized()
-		if i > 0:
-			run += pts[i].distance_to(pts[i - 1])
-		# Re-orthogonalise the carried axis against the new forward direction.
-		var u := u_axis - fwd * u_axis.dot(fwd)
-		if u.length_squared() < 1e-6:
-			u = (Vector3.RIGHT - fwd * fwd.x)
-			if u.length_squared() < 1e-6:
-				u = Vector3.FORWARD
-		u = u.normalized()
-		u_axis = u
-		var w := fwd.cross(u).normalized()  # u x w = fwd is what the winding assumes
-		var ring := PackedInt32Array()
-		var r: float = radii[i]
-		for k in range(sides + 1):
-			var th := TAU * float(k) / float(sides)
-			var rad := (cos(th) * u + sin(th) * w).normalized()
-			var rr: float = r * (1.0 + flute * (0.30 * cos(3.0 * th + flute_phase) + 0.16 * cos(7.0 * th)))
-			var p := pts[i] + rad * rr
-			var tan := -sin(th) * u + cos(th) * w
-			var uvv := Vector2(u_rep * float(k) / float(sides), -run / v_scale)
-			var col := Color(flex[i], ao[i], 0.5, 0.0)
-			ring.push_back(s.vert(p, rad, tan, col, uvv))
-		rings.append(ring)
-
-	for i in range(count - 1):
-		var lo := rings[i]
-		var hi := rings[i + 1]
-		for k in range(sides):
-			var want := (s.v[lo[k]] + s.v[lo[k + 1]] + s.v[hi[k]] + s.v[hi[k + 1]]) * 0.25 - (pts[i] + pts[i + 1]) * 0.5
-			if want.length_squared() < 1e-8:
-				want = Vector3.UP
-			s.quad(lo[k], hi[k], hi[k + 1], lo[k + 1], want)
+	FloraKit.tube(s, pts, radii, flex, ao, sides, v_scale, flute, flute_phase)
 
 
 ## One card. `nrm` is the direction the canopy shell faces here; corner normals fan
@@ -641,6 +614,10 @@ static func _sprig_spec(species: int, lod: int) -> Dictionary:
 			c["stem_r"] = 0.010
 			c["stem_droop"] = 0.30
 			c["leaves"] = 5
+	var card: Dictionary = FloraSpecies.card_spec(species, lod)
+	if not card.is_empty():
+		c["card"] = card
+		return c
 	if not full:
 		# MID trades leaf COUNT for leaf SIZE. Past 26 m the eye is reading silhouette
 		# fill, not shape, so a fifth as many blades at 2.25x holds the crown together for
@@ -655,13 +632,26 @@ static func _sprig_spec(species: int, lod: int) -> Dictionary:
 	return c
 
 
+## Cluster counts were tuned for six-leaf sprigs; a card cluster covers more, so a species
+## scales them (`count_mul` in its card spec) instead of every builder being retuned.
+static func _count_for(spec: Dictionary, count: int) -> int:
+	if not spec.has("card"):
+		return count
+	return maxi(1, int(round(float(count) * float(spec.card.get("count_mul", 1.0)))))
+
+
 ## Plant one sprig so that its LEAVES land on the canopy surface and its twig is buried
 ## behind them: the base is pulled back along the growth direction by half the twig.
-static func _plant_sprig(s: Surf, rng: RandomNumberGenerator, at: Vector3, grow: Vector3, spec: Dictionary, flex: float, ao: float) -> void:
+static func _plant_sprig(
+	s: Surf, rng: RandomNumberGenerator, at: Vector3, grow: Vector3, spec: Dictionary, flex: float, ao: float, hub := Vector3.INF
+) -> void:
 	var g: Vector3 = grow
 	if g.length_squared() < 1e-8:
 		g = Vector3.UP
 	g = g.normalized()
+	if spec.has("card"):
+		FloraCards.cluster(s, rng, at, g, hub if hub.is_finite() else at - g, spec.card, flex, ao)
+		return
 	var side := g.cross(Vector3.UP)
 	if side.length_squared() < 1e-8:
 		side = g.cross(Vector3.RIGHT)
@@ -688,7 +678,7 @@ static func _sprig_blob(
 	droop: float,
 	flex: float
 ) -> void:
-	for i in range(count):
+	for i in range(_count_for(spec, count)):
 		var dir := Vector3(rng.randfn(0.0, 1.0), rng.randfn(0.0, 0.75), rng.randfn(0.0, 1.0))
 		if dir.length_squared() < 1e-6:
 			dir = Vector3.UP
@@ -698,7 +688,7 @@ static func _sprig_blob(
 			out = Vector3.UP
 		var grow := (out.normalized() + Vector3.DOWN * droop).normalized()
 		var depth: float = clampf((p - hub).length() / maxf(radius * 2.4, 0.6), 0.0, 1.0)
-		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.06, 0.10), 0.0, 1.0), 0.50 + 0.50 * depth)
+		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.06, 0.10), 0.0, 1.0), 0.50 + 0.50 * depth, hub)
 
 
 # --- Recursive limb --------------------------------------------------------
@@ -713,56 +703,7 @@ static func _limb(
 	depth: int,
 	tips: Array
 ) -> void:
-	var segs: int = maxi(2, int(p.segs) - depth)
-	var sides: int = maxi(3, int(p.sides) - depth * 2)
-	var pts := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	var flex := PackedFloat32Array()
-	var ao := PackedFloat32Array()
-	var cur := start
-	var d: Vector3 = dir.normalized()
-	var f0: float = float(p.flex0) + float(depth) * float(p.flex_step)
-	var f1: float = f0 + float(p.flex_span)
-
-	for i in range(segs + 1):
-		var t := float(i) / float(segs)
-		pts.push_back(cur)
-		radii.push_back(maxf(0.012, lerpf(radius, radius * float(p.tip), t)))
-		flex.push_back(clampf(lerpf(f0, f1, t), 0.0, 1.0))
-		ao.push_back(clampf(lerpf(float(p.ao0), 1.0, t), 0.0, 1.0))
-		if i < segs:
-			var step := length / float(segs)
-			d = ((d + Vector3(rng.randf_range(-1.0, 1.0), float(p.grav), rng.randf_range(-1.0, 1.0)) * float(p.wobble)).normalized())
-			cur += d * step
-
-	_tube(bark, pts, radii, flex, ao, sides, float(p.bark_v), float(p.flute) * 0.5, rng.randf() * TAU)
-
-	if depth < int(p.max_depth):
-		var n: int = int(p.children) - (1 if depth > 0 else 0)
-		for k in range(maxi(1, n)):
-			var frac := rng.randf_range(0.5, 0.98)
-			var ix := clampi(int(frac * float(segs)), 1, segs)
-			var origin := pts[ix]
-			var ang := rng.randf() * TAU
-			var out := Vector3(cos(ang), 0.0, sin(ang))
-			var cd := (pts[ix] - pts[ix - 1]).normalized() * float(p.align) + out * (1.0 - float(p.align)) + Vector3.UP * float(p.child_up)
-			if cd.length_squared() < 1e-6:
-				cd = Vector3.UP
-			_limb(
-				bark,
-				rng,
-				p,
-				origin,
-				cd.normalized(),
-				length * float(p.child_len) * rng.randf_range(0.82, 1.14),
-				radii[ix] * float(p.child_rad),
-				depth + 1,
-				tips
-			)
-	else:
-		tips.push_back(pts[segs])
-		if segs >= 3:
-			tips.push_back(pts[segs - 1].lerp(pts[segs], 0.5))
+	FloraKit.limb(bark, rng, p, start, dir, length, radius, depth, tips)
 
 
 # --- Species ---------------------------------------------------------------
@@ -797,7 +738,7 @@ static func _canopy_shell(
 	flex: float,
 	droop: float
 ) -> void:
-	for i in range(count):
+	for i in range(_count_for(spec, count)):
 		var d := Vector3(rng.randfn(0.0, 1.0), rng.randfn(0.0, 1.0) * 0.8 + y_lift, rng.randfn(0.0, 1.0))
 		if d.length_squared() < 1e-6:
 			d = Vector3.UP
@@ -822,7 +763,7 @@ static func _canopy_shell(
 		# 0.26 AO on top. Photographed from underneath they came out at luminance 5-10:
 		# black paper. The shadow is doing the job the baked term used to fake.
 		var ao: float = clampf(0.44 + 0.56 * (1.0 - (1.0 - rr) / maxf(thick, 0.01)) + d.y * 0.15, 0.0, 1.0)
-		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.08, 0.08), 0.0, 1.0), ao)
+		_plant_sprig(s, rng, p, grow, spec, clampf(flex + rng.randf_range(-0.08, 0.08), 0.0, 1.0), ao, hub)
 
 
 static func _build_banyan(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, variant: int, lod: int) -> void:
@@ -1269,7 +1210,7 @@ static func _build_bush(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, vari
 		if out.length_squared() < 1e-6:
 			out = Vector3.UP
 		var grow := (out.normalized() + Vector3.UP * 0.55 + Vector3(0, rng.randf_range(-0.3, 0.3), 0)).normalized()
-		_plant_sprig(leaf, rng, p, grow, spec, clampf(0.45 + yy / h * 0.5, 0.0, 1.0), clampf(0.35 + yy / h * 0.65, 0.0, 1.0))
+		_plant_sprig(leaf, rng, p, grow, spec, clampf(0.45 + yy / h * 0.5, 0.0, 1.0), clampf(0.35 + yy / h * 0.65, 0.0, 1.0), hub)
 
 
 static func _build_rock(bark: Surf, rng: RandomNumberGenerator, variant: int, lod: int) -> void:
@@ -1358,6 +1299,19 @@ static func _build_far(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, speci
 			cy = 0.62
 			trunk_top = 0.0
 			trunk_w = 0.0
+		Species.BAMBOO:
+			cr = 2.5
+			ch = 3.0
+			cy = 7.2
+			trunk_top = 5.5
+			trunk_w = 0.0
+		Species.PIPAL, Species.ASHOKA, Species.JAMUN, Species.ARJUNA:
+			var fsh := FloraTrees.far_shape(species, variant)
+			cr = fsh.cr
+			ch = fsh.ch
+			cy = fsh.cy
+			trunk_top = fsh.trunk_top
+			trunk_w = fsh.trunk_w
 		_:
 			_build_rock(bark, rng, variant, Lod.MID)
 			return
@@ -1376,6 +1330,14 @@ static func _build_far(bark: Surf, leaf: Surf, rng: RandomNumberGenerator, speci
 			var i3 := bark.vert(-right + Vector3(0, trunk_top, 0), nrm, rn, hi, Vector2(0, 0))
 			bark.quad(i0, i1, i2, i3, nrm)
 
+	if cr > 0.0 and FloraSpecies.has_cards(species):
+		# FAR is the same primitive as the rest of the crown, bigger and flat: a few dozen
+		# big clusters on the crown ellipsoid. It used to be three crossed picture-quads,
+		# which read as a different KIND of tree to the MID mesh it took over from.
+		var fs := _sprig_spec(species, Lod.FAR)
+		var n_far: int = 16 if species == Species.BANYAN else 9
+		_canopy_shell(leaf, rng, Vector3(0, cy, 0), cr * 0.86, ch * 0.9, n_far, fs, 0.45, 0.1, 0.6, 0.2)
+		return
 	if cr > 0.0:
 		# Resized per species when the canopies became sprigs.
 		#
