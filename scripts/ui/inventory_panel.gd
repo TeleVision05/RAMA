@@ -39,6 +39,42 @@ const CATALOGUE := {
 		"icon": "leaf",
 		"tint": "jade",
 	},
+	"signet_ring": {
+		"name": "Rama's Signet Ring",
+		"desc": "Engraved with his name. Given to Hanuman as a token for Sita.",
+		"icon": "ring",
+		"tint": "brass",
+	},
+	"forest_fruit": {
+		"name": "Forest Fruit",
+		"desc": "Wild figs and jujube, picked ripe for the hermitage.",
+		"icon": "fruit",
+		"tint": "saffron",
+	},
+	"forest_roots": {
+		"name": "Edible Roots",
+		"desc": "Dug from the soft ground by the river.",
+		"icon": "leaf",
+		"tint": "jade",
+	},
+	"firewood": {
+		"name": "Dry Firewood",
+		"desc": "Fallen branches, light and seasoned.",
+		"icon": "bundle",
+		"tint": "brass",
+	},
+	"water_jar": {
+		"name": "Jar of Water",
+		"desc": "Cool river water in a clay jar.",
+		"icon": "pot",
+		"tint": "brass",
+	},
+	"fish": {
+		"name": "River Fish",
+		"desc": "Wrapped in a leaf to keep them fresh.",
+		"icon": "fruit",
+		"tint": "brass",
+	},
 	"herb": {
 		"name": "River Herb",
 		"desc": "Gathered at the water's edge, still damp. Closes small wounds.",
@@ -52,8 +88,8 @@ const CATALOGUE := {
 		"tint": "jade",
 	},
 	"shabari_berries": {
-		"name": "Shabari's Sweet Berries",
-		"desc": "Tasted and offered with pure devotion at Matanga Ashram. Restores Health, Stamina, and Prana.",
+		"name": "Shabari's Berries",
+		"desc": "Wild fruit Shabari gathered for Rama at Matanga's ashrama. Restores health and stamina.",
 		"icon": "fruit",
 		"tint": "saffron",
 	},
@@ -95,7 +131,7 @@ const CATALOGUE := {
 	},
 	"ghee": {
 		"name": "Clarified Ghee",
-		"desc": "Pure butter in a stoppered clay pot. Temple lamp fuel and strengthening food.",
+		"desc": "Pure butter in a stoppered clay pot. Lamp fuel for the chaitya, and strengthening food.",
 		"icon": "vial",
 		"tint": "saffron",
 	},
@@ -124,8 +160,8 @@ const CATALOGUE := {
 		"tint": "brass",
 	},
 	"temple_bell": {
-		"name": "Sanctum Temple Bell",
-		"desc": "The stolen bronze ghanta of the hilltop shrine, inscribed with solar verses.",
+		"name": "Bell of the Chaitya",
+		"desc": "The bronze bell taken from the chaitya on the hilltop, inscribed with verses to the sun.",
 		"icon": "bell",
 		"tint": "brass",
 	},
@@ -161,7 +197,7 @@ const CATALOGUE := {
 	},
 	"ruby": {
 		"name": "Uncut Manikya Ruby",
-		"desc": "Cut in the old style, recovered from the sunken mandapa ruins.",
+		"desc": "Cut in the old style, recovered from the sunken ruins.",
 		"icon": "gem",
 		"tint": "crimson",
 	},
@@ -203,7 +239,7 @@ const CATALOGUE := {
 	},
 	"key": {
 		"name": "Sanctum Iron Key",
-		"desc": "Heavy wrought iron. Opens an old chest in the ruined mandapa.",
+		"desc": "Heavy wrought iron. Opens an old chest in the ruined hall.",
 		"icon": "key",
 		"tint": "brass",
 	},

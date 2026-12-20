@@ -10,84 +10,32 @@ extends Control
 const TAB_QUESTS := 0
 const TAB_PLACES := 1
 const TAB_KANDAS := 2
+const TAB_VIRTUES := 3
+const TAB_GRANTHA := 4
+const TAB_COUNT := 5
 
 ## Fallback flavour for the ten named places in the world, used until a content
 ## system registers something better.
 const PLACE_BLURB := {
-	"village": "Panchavati Ashram & Hamlet. Built beside the five sacred banyans above the Godavari flood line.",
-	"panchavati": "Panchavati Ashram & Hamlet. Built beside the five sacred banyans above the Godavari flood line.",
-	"shrine": "Surya-Shiva Mandapa on the eastern rise. Its bronze ghanta echoes across the Dandaka valley.",
-	"temple": "Surya-Shiva Mandapa on the eastern rise. Its bronze ghanta echoes across the Dandaka valley.",
-	"ruins": "Ancient Ikshvaku & Rishi pillar ruins, older than the settlement and carved with forgotten hymns.",
-	"waterfall": "Godavari Cataract. The sacred river plunges forty paces into mist where sages perform sandhya.",
-	"falls": "Godavari Cataract. The sacred river plunges forty paces into mist where sages perform sandhya.",
-	"ford": "Tamasa & Godavari Gravel Ford. Shallow crossing where exiles and pilgrims wade the currents.",
-	"forest_camp": "Rakshasa Vanguard Camp. Ash, a broken fire-ring, and tracks of Khara's scouts in the red earth.",
-	"camp": "Rakshasa Vanguard Camp. Ash, a broken fire-ring, and tracks of Khara's scouts in the red earth.",
-	"hidden_grove": "Agastya & Shabari's Tapovana Grove. Still lotus water under ancient trees where birds fall silent.",
-	"grove": "Agastya & Shabari's Tapovana Grove. Still lotus water under ancient trees where birds fall silent.",
-	"badlands": "Janasthana Ravines & Lanka Causeway. Scorched red rock where the Rakshasa war-host gathers.",
-	"fields": "Ashram Terraced Paddy. Fed by bamboo sluices from the Godavari, green against the forest edge.",
-	"lookout": "Rishyamuka & Jatayu's Crag. A high stone shoulder with the entire Dandaka valley laid out below.",
+	"village": "Panchavati. Five banyans above the Godavari, and the hermitage Lakshmana built.",
+	"panchavati": "Panchavati. Five banyans above the Godavari, and the hermitage Lakshmana built.",
+	"shrine": "Chitrakuta. A quiet rise where Rama first made his home in exile. The old chaitya stands here.",
+	"temple": "Chitrakuta. A quiet rise where Rama first made his home in exile. The old chaitya stands here.",
+	"ruins": "Gautama's Ashrama. Empty for many years, as Ahalya waited unseen for Rama.",
+	"waterfall": "Jatayu's Rest. The river plunges into mist below the place where the vulture king fell.",
+	"falls": "Jatayu's Rest. The river plunges into mist below the place where the vulture king fell.",
+	"ford": "The Crossing. A shallow ford where exiles and pilgrims wade the river, and the shore where the bridge begins.",
+	"forest_camp": "Janasthana. Ash and a broken fire ring, and the tracks of Khara's scouts in the red earth.",
+	"camp": "Janasthana. Ash and a broken fire ring, and the tracks of Khara's scouts in the red earth.",
+	"hidden_grove": "Shabari's Ashrama, at Pampa. Still water under old trees, where birds fall silent.",
+	"grove": "Shabari's Ashrama, at Pampa. Still water under old trees, where birds fall silent.",
+	"badlands": "Lanka. Scorched red rock where the rakshasa host gathers.",
+	"fields": "The paddy fields, fed by bamboo channels from the river, green against the forest edge.",
+	"lookout": "Mahendra Lookout. A high stone shoulder, with the whole valley laid out below, and the sea beyond it.",
+	"rishyamukha": "Rishyamukha. The hill where Sugriva hid, and where Rama met Hanuman.",
 }
 
-const KANDA_CHRONICLE := [
-	{
-		"quest_id": "q_bala_kanda",
-		"short": "I. Bala Kanda",
-		"title": "I. Bala Kanda — Youth & The Bow of Shiva",
-		"epigraph": "\"Tapah-svadhyaya-niratam tapasvi vag-vidam varam...\"  (Valmiki Ramayana 1.1.1)",
-		"astra": "Shara & Agneyastra — Guided by Sage Vishvamitra against Tataka and Subahu.",
-		"lore":
-		"Born of the Solar Dynasty (Suryavamsha) in Ayodhya, young Sri Rama accompanied Brahmarshi Vishvamitra "
-		+ "to guard the sacred yajna at Siddhashrama, slew the demoness Tataka, and lifted Lord Shiva's celestial "
-		+ "bow Pinaka in Mithila to win the hand of Janaki (Sita).",
-	},
-	{
-		"quest_id": "q_ayodhya_kanda",
-		"short": "II. Ayodhya Kanda",
-		"title": "II. Ayodhya Kanda — The Exile & Golden Paduka",
-		"epigraph": "\"Ramo dvir nabhibhashate — Rama speaks not with a forked tongue.\"  (Ayodhya Kanda 2.18.30)",
-		"astra": "Varunastra — Steadfast composure and Dharmic resolve upon the Chitrakuta hills.",
-		"lore":
-		"To honour King Dasharatha's word to Kaikeyi without hesitation, Rama relinquished the throne of Kosala "
-		+ "for fourteen years of forest exile alongside Sita and Lakshmana. At Chitrakuta, Bharata received Rama's "
-		+ "golden Paduka sandals to rule Ayodhya in his name.",
-	},
-	{
-		"quest_id": "q_aranya_kanda",
-		"short": "III. Aranya Kanda",
-		"title": "III. Aranya Kanda — Panchavati & The Golden Deer",
-		"epigraph": "\"Katham nu bhagavan ramah... dharmanuga-gatih sada.\"  (Aranya Kanda 3.16)",
-		"astra": "Agneyastra — Bestowed through the grace of Sage Agastya in Dandakaranya.",
-		"lore":
-		"Dwelling among the five sacred banyans of Panchavati beside the Godavari, Rama protected the Rishis of "
-		+ "Dandakaranya from Khara and Dushana's host, pursued Maricha in the guise of the illusory Golden Deer, "
-		+ "and blessed the dying vulture-king Jatayu after Ravana's abduction of Sita.",
-	},
-	{
-		"quest_id": "q_kishkindha_kanda",
-		"short": "IV. Kishkindha & Sundara",
-		"title": "IV. Kishkindha & Sundara Kanda — Hanuman & The Seven Trees",
-		"epigraph": "\"Jayaty atibalo ramo lakshmanash cha mahabalah...\"  (Sundara Kanda 5.42.33)",
-		"astra": "Vayavyastra — The Gale of Vayu, piercing the Seven Sala Trees in a single shaft.",
-		"lore":
-		"Tasting the devoted ascetic Shabari's berries at Matanga Ashram, Rama forged an eternal alliance with "
-		+ "Sugriva and Hanuman at Rishyamuka, proved his might by piercing seven sala trees with one arrow, and "
-		+ "received Sita's Chudamani crest-jewel after Hanuman's leap across the ocean.",
-	},
-	{
-		"quest_id": "q_yuddha_kanda",
-		"short": "V. Yuddha Kanda",
-		"title": "V. Yuddha Kanda — Rama Setu & The Fall of Ravana",
-		"epigraph": "\"Adityahridayam punyam sarva-shatru-vinashanam...\"  (Yuddha Kanda 6.105.4)",
-		"astra": "Brahmastra — The Solar Disk of Brahma, invoked after chanting the Aditya Hridaya.",
-		"lore":
-		"Crossing the stone causeway of Nala's Setu with the Vanara host, Lakshmana vanquished Indrajit and "
-		+ "Rama—blessed with the Aditya Hridaya hymn by Sage Agastya—released the blazing Brahmastra to pierce "
-		+ "Dasagriva Ravana's heart, restoring Sita and cosmic Dharma.",
-	},
-]
+const KANDA_CHRONICLE: Array = KandaChronicle.ENTRIES
 
 var tab: int = TAB_QUESTS
 var _sel_quest: int = 0
@@ -101,6 +49,7 @@ var _panel: StyleBoxTexture
 var _tab_rects: Array = []
 var _row_rects: Array = []
 var _hover_tab: int = -1
+var _grantha := JournalGrantha.new()
 
 ## What the HUD has seen come past on the event bus. Objective totals and location
 ## display names are not in GameState, so without this the journal can only show a
@@ -288,7 +237,7 @@ func place_count() -> int:
 func set_tab(t: int) -> void:
 	if t == tab:
 		return
-	tab = clampi(t, TAB_QUESTS, TAB_KANDAS)
+	tab = clampi(t, TAB_QUESTS, TAB_COUNT - 1)
 	AudioDirector.play_ui("ui_click")
 	queue_redraw()
 
@@ -333,9 +282,22 @@ func _gui_input(e: InputEvent) -> void:
 					_select_kanda(i)
 					accept_event()
 					return
+		elif tab == TAB_GRANTHA:
+			if _grantha.click(mb.position):
+				queue_redraw()
+				accept_event()
+				return
 	if e is InputEventKey and (e as InputEventKey).pressed:
 		var k := (e as InputEventKey).keycode
-		if k == KEY_DOWN:
+		if (k == KEY_DOWN or k == KEY_UP) and tab == TAB_GRANTHA:
+			_grantha.move(1 if k == KEY_DOWN else -1)
+			queue_redraw()
+			accept_event()
+		elif (k == KEY_LEFT or k == KEY_RIGHT) and tab == TAB_GRANTHA:
+			_grantha.section(1 if k == KEY_RIGHT else -1)
+			queue_redraw()
+			accept_event()
+		elif k == KEY_DOWN:
 			if tab == TAB_KANDAS:
 				_select_kanda(_sel_kanda + 1)
 			else:
@@ -348,7 +310,7 @@ func _gui_input(e: InputEvent) -> void:
 				_select_quest(_sel_quest - 1)
 			accept_event()
 		elif k == KEY_TAB:
-			set_tab((tab + 1) % 3)
+			set_tab((tab + 1) % TAB_COUNT)
 			accept_event()
 
 
@@ -391,7 +353,7 @@ func _draw() -> void:
 	var f_head := UITheme.label_font()
 	var f_body := UITheme.body_font()
 
-	UITheme.draw_text(self, f_eyebrow, pr.position + Vector2(32, 44), "TALA-PATRA CHRONICLE", UITheme.FS_TINY, UITheme.BRASS)
+	UITheme.draw_text(self, f_eyebrow, pr.position + Vector2(32, 44), "RAMA'S JOURNAL", UITheme.FS_TINY, UITheme.BRASS)
 
 	# --- tabs -------------------------------------------------------------
 	_tab_rects.clear()
@@ -400,11 +362,13 @@ func _draw() -> void:
 		if _kanda_state(String(k["quest_id"])) == "Completed":
 			kandas_done += 1
 	var labels := [
-		"DHARMA & QUESTS  %d" % _quests.size(),
-		"SACRED PLACES  %d" % _places.size(),
-		"THE FIVE KANDAS  %d/5" % kandas_done,
+		"QUESTS  %d" % _quests.size(),
+		"PLACES  %d" % _places.size(),
+		"KANDAS  %d/%d" % [kandas_done, KANDA_CHRONICLE.size()],
+		"VIRTUES",
+		"GRANTHA  %d" % _grantha.count(),
 	]
-	var tx: float = pr.position.x + 236.0
+	var tx: float = pr.position.x + 200.0
 	for i in range(labels.size()):
 		var label: String = labels[i]
 		var tw := UITheme.text_width(f_eyebrow, label, UITheme.FS_TINY)
@@ -417,7 +381,7 @@ func _draw() -> void:
 		UITheme.draw_text(self, f_eyebrow, Vector2(tx, pr.position.y + 44.0), label, UITheme.FS_TINY, col)
 		if on:
 			draw_line(Vector2(tx, pr.position.y + 52.0), Vector2(tx + tw, pr.position.y + 52.0), UITheme.SAFFRON, 2.0, true)
-		tx += tw + 34.0
+		tx += tw + 26.0
 
 	UITheme.carved_rule(self, pr.position + Vector2(32, 62), pr.size.x - 64)
 
@@ -425,10 +389,16 @@ func _draw() -> void:
 		_draw_quests(pr, f_eyebrow, f_head, f_body)
 	elif tab == TAB_PLACES:
 		_draw_places(pr, f_eyebrow, f_head, f_body)
+	elif tab == TAB_VIRTUES:
+		JournalVirtues.draw(self, pr, f_eyebrow, f_head, f_body)
+	elif tab == TAB_GRANTHA:
+		_grantha.draw(self, pr, f_eyebrow, f_head, f_body)
 	else:
 		_draw_kandas(pr, f_eyebrow, f_head, f_body)
 
 	var hint := "TAB  SWITCH      UP/DOWN  SELECT      J  CLOSE"
+	if tab == TAB_GRANTHA:
+		hint = "TAB  SWITCH      LEFT/RIGHT  SECTION      UP/DOWN  SELECT      J  CLOSE"
 	var hw := UITheme.text_width(f_eyebrow, hint, UITheme.FS_TINY)
 	UITheme.draw_text(self, f_eyebrow, Vector2(pr.end.x - 32 - hw, pr.end.y - 22), hint, UITheme.FS_TINY, UITheme.PARCHMENT_FAINT)
 
