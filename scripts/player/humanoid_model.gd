@@ -248,6 +248,8 @@ func has_clip(anim_name: String) -> bool:
 	return anim_player != null and anim_player.has_animation(anim_name)
 
 
+## Playback rate goes through the player's speed_scale only. Passing it as play()'s custom
+## speed as well multiplied the two, and the first frame's rate stuck to the clip for good.
 func play(anim_name: String, custom_blend: float = 0.20, speed: float = 1.0) -> void:
 	if anim_player == null:
 		return
@@ -256,16 +258,21 @@ func play(anim_name: String, custom_blend: float = 0.20, speed: float = 1.0) -> 
 		return
 	if anim_player.has_animation(anim_name):
 		current_anim = anim_name
-		anim_player.play(anim_name, custom_blend, speed)
+		anim_player.speed_scale = speed
+		anim_player.play(anim_name, custom_blend)
 
 
-## Restart a one-shot clip from its first frame even if it is the current one.
+## Restart a one-shot clip from its first frame even if it is the current one. No stop()
+## first: that throws away the pose to blend from and the player's track caches.
 func play_once(anim_name: String, custom_blend: float = 0.10, speed: float = 1.0) -> void:
 	if not has_clip(anim_name):
 		return
+	var same: bool = anim_player.current_animation == anim_name
 	current_anim = anim_name
-	anim_player.stop()
-	anim_player.play(anim_name, custom_blend, speed)
+	anim_player.speed_scale = speed
+	anim_player.play(anim_name, custom_blend)
+	if same:
+		anim_player.seek(0.0, true)
 
 
 func clip_length(anim_name: String) -> float:
