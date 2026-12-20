@@ -137,6 +137,14 @@ static func _run_clock(t: Node, sky: Node, from_hour: float, frames: int) -> voi
 	sky.set_time(from_hour)
 	sky.time_scale = 600.0
 	await _frames(t, frames)
+	# Frame length is the machine's, not the test's: on very short frames the clock may not
+	# have reached midnight yet. Wait for the wrap itself (bounded), then one frame more so
+	# the game has seen it.
+	var waited := 0
+	while float(sky.get("time_of_day")) > from_hour - 12.0 and waited < 4000:
+		await _frames(t, 1)
+		waited += 1
+	await _frames(t, 1)
 	sky.time_scale = 1.0
 
 
