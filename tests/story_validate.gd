@@ -199,6 +199,8 @@ static func _quests() -> Array:
 				out.append("quest %s/%s: scene %s never advances this step" % [qid, oo.id, oo.scene])
 			if oo.has_where and oo.where.length() > 600.0:
 				out.append("quest %s/%s: place is off the map" % [qid, oo.id])
+			if oo.has_where and oo.spawn.has("at") and oo.where.distance_to(oo.spawn["at"]) > 8.0:
+				out.append("quest %s/%s: the marker and the fight are in different places" % [qid, oo.id])
 	for qid in StoryData.CHAPTERS:
 		var n: int = QuestData.quest(String(qid)).objectives.size()
 		if n < 6 or n > 10:

@@ -642,6 +642,12 @@ func _section_persistence(qs: QuestSystem) -> void:
 	var disc := GameState.discovered.duplicate(true)
 	var inv := GameState.inventory.duplicate(true)
 	var mh := GameState.max_health
+	# A conversation left open by an earlier section would stop the save (a half-played
+	# scene must not be saved); close it, as a player would by finishing it.
+	var open_talk := DialogueSystem.get_instance()
+	if open_talk != null and open_talk.is_active():
+		open_talk.cancel()
+		await frames(3)
 	ok("the game saves", game.save_game(5))
 	GameState.reset()
 	await frames(4)

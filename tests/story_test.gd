@@ -27,6 +27,7 @@ func _run() -> void:
 	_section_validator()
 	_section_save()
 	await _section_ui()
+	await StoryChecks.run(self)
 	var canon: Dictionary = await _playthrough("canon")
 	var other: Dictionary = await _playthrough("other")
 	_section_compare(canon, other)
