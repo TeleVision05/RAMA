@@ -150,11 +150,11 @@ static func basket(seed_i: int = 0) -> Node3D:
 
 ## Mesh sources for MultiMesh scatter: the model's own mesh, drawn many times.
 static func water_pot_mesh(_seed_i: int) -> Mesh:
-	return PropLibrary.mesh_of("pot_water")
+	return PropLibrary.baked_mesh("pot_water")
 
 
 static func basket_mesh(_seed_i: int) -> Mesh:
-	return PropLibrary.mesh_of("basket")
+	return PropLibrary.baked_mesh("basket")
 
 
 ## A standing lamp. `lit` adds a warm light, which is what makes the village read after dark.
