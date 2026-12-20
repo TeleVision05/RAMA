@@ -55,7 +55,7 @@ static func _sc_kish_vali_nodes_1() -> Dictionary:
 					"You took your brother's wife, and drove him out. That is a crime, and as the king of Ikshvaku's line I "
 						+ "punish it. And a hunter may shoot an animal from hiding.",
 					"v_dharma",
-					["virtue:dharma:+5", "virtue:satya:+1"],
+					["virtue:dharma:+3", "virtue:satya:+1"],
 					D.canon(
 						"Vali's reproach",
 						"Vali said Rama had killed him unjustly, from hiding. Rama answered that Vali had taken his brother's "
@@ -69,16 +69,16 @@ static func _sc_kish_vali_nodes_1() -> Dictionary:
 					"You are right that I struck from hiding. I carry that, and I will not hide from it. But what you did to "
 						+ "Sugriva was a wrong too.",
 					"v_own",
-					["virtue:satya:+5", "virtue:karuna:+3"],
+					["virtue:satya:+3", "virtue:karuna:+2"],
 				),
 				D.pick(
 					"kish_vali", "angada", "I will not argue with a dying man. I will keep your son Angada as my own.", "v_angada",
-					["virtue:karuna:+5", "virtue:dharma:+1"]
+					["virtue:karuna:+3", "virtue:dharma:+1"]
 				),
 				D.pick(
 					"kish_vali", "full",
 					"I will not call my act just in every part. I carry it, and I carry your son. Judge me as you must.", "v_full",
-					["virtue:satya:+6", "virtue:karuna:+4", "bond:sugriva:-2"], D.gated("virtue:satya>=65")
+					["virtue:satya:+4", "virtue:karuna:+2", "bond:sugriva:-2"], D.gated("virtue:satya>=65")
 				),
 			],
 			"Rama",
@@ -134,7 +134,7 @@ static func _sc_kish_rains() -> Dictionary:
 						"send",
 						"Go to Sugriva, Lakshmana. Be firm, and be gentle. Remind him of his oath, and do not raise a hand.",
 						"r_send",
-						["virtue:dharma:+4", "virtue:satya:+2"],
+						["virtue:dharma:+2", "virtue:satya:+1"],
 						D.canon(
 							"The rains",
 							"After the rains Sugriva forgot his promise. Rama sent Lakshmana, angry, to remind him, and told him to "
@@ -144,12 +144,12 @@ static func _sc_kish_rains() -> Dictionary:
 					),
 					D.pick(
 						"kish_rains", "go", "I will go myself. A promise between friends should be asked for face to face.", "r_go",
-						["virtue:karuna:+3", "bond:sugriva:+3", "bond:lakshmana:-2"]
+						["virtue:karuna:+2", "bond:sugriva:+3", "bond:lakshmana:-2"]
 					),
 					D.pick(
 						"kish_rains", "wait",
 						"Wait a few days more. Sugriva is a king, and has a kingdom to put right. He will remember.", "r_wait",
-						["virtue:karuna:+4", "virtue:shaurya:-3"]
+						["virtue:karuna:+2", "virtue:shaurya:-3"]
 					),
 				],
 				"Rama",
@@ -188,7 +188,7 @@ static func _sc_kish_search() -> Dictionary:
 						"token",
 						"Tell her I am well, and that I am coming for her. Show her the ring, and she will know it is from me.",
 						"s_token",
-						["virtue:satya:+4", "bond:hanuman:+4"],
+						["virtue:satya:+2", "bond:hanuman:+4"],
 						D.canon(
 							"The ring",
 							"Rama gave Hanuman his signet ring as a token for Sita, and a message that he was well and would come "
@@ -199,11 +199,11 @@ static func _sc_kish_search() -> Dictionary:
 					D.pick(
 						"kish_message", "love",
 						"Tell her I have not slept since the day she was taken, and that every day I am closer.", "s_love",
-						["virtue:karuna:+4", "bond:sita:+4"]
+						["virtue:karuna:+2", "bond:sita:+4"]
 					),
 					D.pick(
 						"kish_message", "courage", "Tell her to keep her courage. Tell her that I will burn the sea if I have to.",
-						"s_courage", ["virtue:shaurya:+4", "bond:hanuman:+3"]
+						"s_courage", ["virtue:shaurya:+2", "bond:hanuman:+3"]
 					),
 				],
 				"Rama",

@@ -215,7 +215,7 @@ static func _sc_aran_sages() -> Dictionary:
 						"I have given my word to the sages. I may give up my life, or you, or Lakshmana. I will not give up a "
 							+ "promise made to them.",
 						"s_word",
-						["virtue:satya:+6", "virtue:dharma:+3"],
+						["virtue:satya:+4", "virtue:dharma:+2"],
 						D.canon(
 							"The promise",
 							"Rama promised the sages of Dandaka his protection. When Sita warned him against bearing arms, he "
@@ -226,12 +226,12 @@ static func _sc_aran_sages() -> Dictionary:
 					D.pick(
 						"aran_promise", "hear",
 						"Your counsel is right. I will keep the bow for those who call on me, and for no other reason.", "s_hear",
-						["virtue:dharma:+4", "bond:sita:+4"]
+						["virtue:dharma:+2", "bond:sita:+4"]
 					),
 					D.pick(
 						"aran_promise", "both",
 						"Sita, I take your warning as a vow of my own: I will never strike first, and never strike in anger.", "s_both",
-						["virtue:karuna:+4", "virtue:satya:+2"]
+						["virtue:karuna:+2", "virtue:satya:+1"]
 					),
 				],
 				"Rama",
@@ -285,7 +285,7 @@ static func _sc_aran_panchavati_nodes_1() -> Dictionary:
 					"honour",
 					"Honoured one, your friendship with my father is mine too. I accept, and I am glad of it.",
 					"p_honour",
-					["virtue:dharma:+4", "virtue:karuna:+3"],
+					["virtue:dharma:+2", "virtue:karuna:+2"],
 					D.canon(
 						"Jatayu",
 						"At Panchavati the vulture king Jatayu, a friend of Dasharatha, offered to guard Sita while Rama and "
@@ -295,7 +295,7 @@ static func _sc_aran_panchavati_nodes_1() -> Dictionary:
 				),
 				D.pick(
 					"aran_jatayu", "news", "I accept. Tell me what you know of the forest, so we do not walk into it blind.",
-					"p_news", ["virtue:satya:+3", "virtue:shaurya:+2"]
+					"p_news", ["virtue:satya:+2", "virtue:shaurya:+1"]
 				),
 				D.pick(
 					"aran_jatayu", "sita", "Sita, you hear him. Keep him close when we are not here.", "p_sita", ["bond:sita:+4"]
@@ -329,7 +329,7 @@ static func _sc_aran_panchavati_nodes_2() -> Dictionary:
 					"jest",
 					"I am married. My brother Lakshmana is alone here. Ask him.",
 					"p_jest",
-					["virtue:satya:+2", "virtue:shaurya:+2"],
+					["virtue:satya:+1", "virtue:shaurya:+1"],
 					D.canon(
 						"Shurpanakha",
 						"Shurpanakha asked Rama to marry her. He answered that he was married and sent her to Lakshmana. When "
@@ -339,11 +339,11 @@ static func _sc_aran_panchavati_nodes_2() -> Dictionary:
 				),
 				D.pick(
 					"aran_shurpanakha", "plain", "I am married to Sita, and I will be as long as I live. Go home.", "p_plain",
-					["virtue:satya:+5", "virtue:dharma:+2"]
+					["virtue:satya:+3", "virtue:dharma:+1"]
 				),
 				D.pick(
 					"aran_shurpanakha", "call", "Lakshmana! Come and see this lady safely out of the grove.", "p_call",
-					["virtue:karuna:+2", "bond:lakshmana:+2"]
+					["virtue:karuna:+1", "bond:lakshmana:+2"]
 				),
 			],
 			"Rama",

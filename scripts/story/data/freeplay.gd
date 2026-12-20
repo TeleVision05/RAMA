@@ -172,7 +172,7 @@ static func _reports() -> Dictionary:
 					"Sita",
 					[
 						"take:forest_fruit:3", "take:forest_roots:2", "take:firewood:3", "take:water_jar:2", "bond:sita:+4",
-						"bond:lakshmana:+3", "virtue:karuna:+2", "quest_advance:q_forest_day:report"
+						"bond:lakshmana:+3", "virtue:karuna:+1", "quest_advance:q_forest_day:report"
 					],
 				),
 			},
@@ -197,7 +197,7 @@ static func _reports() -> Dictionary:
 				),
 				"fp_vm_report": D.line(
 					"The trees are pierced. You have a steady hand. Keep your arrows for those who deserve them.", "", "Vishvamitra",
-					["virtue:shaurya:+3", "quest_advance:q_trial_vishvamitra:report"]
+					["virtue:shaurya:+2", "quest_advance:q_trial_vishvamitra:report"]
 				),
 			},
 		},
@@ -221,7 +221,7 @@ static func _reports() -> Dictionary:
 						+ "sages.",
 					"",
 					"Maharshi Agastya",
-					["virtue:shaurya:+3", "boon:max_arrows:5", "quest_advance:q_trial_agastya:report"],
+					["virtue:shaurya:+2", "boon:max_arrows:5", "quest_advance:q_trial_agastya:report"],
 				),
 			},
 		},

@@ -100,7 +100,7 @@ static func _hanuman_nodes() -> Dictionary:
 					"Lakshmana, mark him: not one word wrong, and no hurry in him. Friend, I am Rama, son of Dasharatha. Tell us of "
 						+ "Sugriva.",
 					"hn_open",
-					["virtue:satya:+4", "bond:hanuman:+8"],
+					["virtue:satya:+2", "bond:hanuman:+8"],
 					D.canon(
 						"Hanuman",
 						"Hanuman came to Rama and Lakshmana disguised as a mendicant. Rama praised his speech to Lakshmana, and "
@@ -110,11 +110,11 @@ static func _hanuman_nodes() -> Dictionary:
 				),
 				D.pick(
 					"kish_hanuman", "wary", "Tell us who you are first. We have been followed before.", "hn_wary",
-					["virtue:shaurya:+3", "bond:hanuman:+3"]
+					["virtue:shaurya:+2", "bond:hanuman:+3"]
 				),
 				D.pick(
 					"kish_hanuman", "bow", "Lakshmana, keep your bow ready. Friend, we are only two travellers. Who sent you?",
-					"hn_bow", ["virtue:shaurya:+2", "virtue:satya:+2", "bond:hanuman:+4"]
+					"hn_bow", ["virtue:shaurya:+1", "virtue:satya:+1", "bond:hanuman:+4"]
 				),
 			],
 			"Rama",
@@ -210,7 +210,7 @@ static func _sc_kish_pact() -> Dictionary:
 						"By this fire, I swear: your enemy is mine, and your friend is mine. I will help you take back your kingdom, "
 							+ "Sugriva.",
 						"p_fire",
-						["virtue:dharma:+4", "bond:sugriva:+8"],
+						["virtue:dharma:+2", "bond:sugriva:+8"],
 						D.canon(
 							"The pact",
 							"Rama and Sugriva swore friendship before a lit fire, and Rama promised to kill Vali. Sugriva promised "
@@ -224,12 +224,12 @@ static func _sc_kish_pact() -> Dictionary:
 						"Before I swear, tell me the whole quarrel between you and Vali. I will not take your word as law before I "
 							+ "understand it.",
 						"p_hear",
-						["virtue:satya:+5", "bond:sugriva:+3"],
+						["virtue:satya:+3", "bond:sugriva:+3"],
 					),
 					D.pick(
 						"kish_pact", "first",
 						"I swear by this fire, and I ask the same oath from you: search every corner of the world for Sita.", "p_first",
-						["virtue:shaurya:+2", "bond:sugriva:+5", "virtue:satya:+2"]
+						["virtue:shaurya:+1", "bond:sugriva:+5", "virtue:satya:+1"]
 					),
 				],
 				"Rama",
@@ -266,7 +266,7 @@ static func _sc_kish_doubt() -> Dictionary:
 						"show",
 						"You are right to ask. Watch.",
 						"d_show",
-						["virtue:satya:+3", "virtue:shaurya:+3"],
+						["virtue:satya:+2", "virtue:shaurya:+2"],
 						D.canon(
 							"The sala trees",
 							"Sugriva doubted Rama's strength. Rama kicked Dundubhi's skeleton far away and sent one arrow through "
@@ -276,15 +276,15 @@ static func _sc_kish_doubt() -> Dictionary:
 					),
 					D.pick(
 						"kish_doubt", "hurt", "I came here for a friend, not an examiner. But I will do it, so that you can sleep.",
-						"d_hurt", ["virtue:shaurya:+4", "virtue:karuna:-2", "bond:sugriva:-2"]
+						"d_hurt", ["virtue:shaurya:+2", "virtue:karuna:-2", "bond:sugriva:-2"]
 					),
 					D.pick(
 						"kish_doubt", "ease", "Of course you want proof. Any king would. Lakshmana, bring my bow.", "d_ease",
-						["virtue:karuna:+4", "bond:sugriva:+4"]
+						["virtue:karuna:+2", "bond:sugriva:+4"]
 					),
 					D.pick(
 						"kish_doubt", "quick", "I will pierce the trees before you finish asking. Stand back.", "d_quick",
-						["virtue:shaurya:+6", "bond:sugriva:+3"], D.gated("virtue:shaurya>=65")
+						["virtue:shaurya:+4", "bond:sugriva:+3"], D.gated("virtue:shaurya>=65")
 					),
 				],
 				"Rama",

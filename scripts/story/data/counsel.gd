@@ -155,7 +155,7 @@ static func _sutikshna() -> Dictionary:
 			),
 			"su_report": D.line(
 				"The smoke is rising straight. You promised the sages of Dandaka your protection, and you have kept it. Thank you.", "", "",
-				["virtue:dharma:+3", "virtue:shaurya:+2", "quest_advance:q_guard_rite:report"]
+				["virtue:dharma:+2", "virtue:shaurya:+1", "quest_advance:q_guard_rite:report"]
 			),
 		},
 	}
@@ -205,7 +205,7 @@ static func _sc_free_water() -> Dictionary:
 						"give",
 						"Give him the whole jar, and tell him it is from the village. Ask for no thanks.",
 						"w_give",
-						["virtue:karuna:+5", "virtue:dharma:+1"],
+						["virtue:karuna:+3", "virtue:dharma:+1"],
 						D.spirit(
 							"A guest at the roadside",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to give freely and ask nothing."
@@ -214,11 +214,11 @@ static func _sc_free_water() -> Dictionary:
 					D.pick(
 						"free_water", "news",
 						"Give him the jar, and ask what he has seen on the road. He may know something worth knowing.", "w_news",
-						["virtue:satya:+3", "virtue:dharma:+2"]
+						["virtue:satya:+2", "virtue:dharma:+1"]
 					),
 					D.pick(
 						"free_water", "half", "Pour him half, and keep half for the next traveller who comes by. The jar has to last.",
-						"w_half", ["virtue:dharma:+3", "virtue:karuna:+2"]
+						"w_half", ["virtue:dharma:+2", "virtue:karuna:+1"]
 					),
 				],
 				"Rama",
@@ -258,7 +258,7 @@ static func _sc_free_fish() -> Dictionary:
 						"pay",
 						"Tell him the fish were meant for him, and that I will answer for the one he took. Ask him to ask next time.",
 						"f_pay",
-						["virtue:karuna:+4", "virtue:satya:+3"],
+						["virtue:karuna:+2", "virtue:satya:+2"],
 						D.spirit(
 							"The boy at the crossing",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to make the wrong right "
@@ -268,11 +268,11 @@ static func _sc_free_fish() -> Dictionary:
 					D.pick(
 						"free_fish", "scold",
 						"Tell him that taking what is not yours is wrong, even when you are hungry, and make him return it.", "f_scold",
-						["virtue:dharma:+4", "virtue:karuna:-2"]
+						["virtue:dharma:+2", "virtue:karuna:-2"]
 					),
 					D.pick(
 						"free_fish", "silent", "Say nothing about it. Give him the fish, and let him carry it on his own.", "f_silent",
-						["virtue:karuna:+3", "virtue:satya:-2"]
+						["virtue:karuna:+2", "virtue:satya:-2"]
 					),
 				],
 				"Rama",
@@ -312,7 +312,7 @@ static func _sc_free_boundary() -> Dictionary:
 						"marks",
 						"Ask each to show where his father sowed. Judge by the old marks of the field, and not by who shouts louder.",
 						"b_marks",
-						["virtue:dharma:+4", "virtue:satya:+3"],
+						["virtue:dharma:+2", "virtue:satya:+2"],
 						D.spirit(
 							"The boundary stone",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to judge without favour, by "
@@ -322,11 +322,11 @@ static func _sc_free_boundary() -> Dictionary:
 					D.pick(
 						"free_boundary", "split",
 						"Divide the strip evenly between them, and have them set the stone in the middle together.", "b_split",
-						["virtue:karuna:+4", "virtue:satya:-1"]
+						["virtue:karuna:+2", "virtue:satya:-1"]
 					),
 					D.pick(
 						"free_boundary", "poor", "Rule for the poorer man. He has less to lose elsewhere.", "b_poor",
-						["virtue:karuna:+5", "virtue:dharma:-3"]
+						["virtue:karuna:+3", "virtue:dharma:-3"]
 					),
 				],
 				"Rama",
@@ -378,7 +378,7 @@ static func _sc_free_goat() -> Dictionary:
 						"share",
 						"Take half, and ask Gopa to send the other half to the neighbours who lost goats too.",
 						"g_share",
-						["virtue:karuna:+4", "virtue:dharma:+2"],
+						["virtue:karuna:+2", "virtue:dharma:+1"],
 						D.spirit(
 							"Gopa's thanks",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to take only what is needed "
@@ -387,11 +387,11 @@ static func _sc_free_goat() -> Dictionary:
 					),
 					D.pick(
 						"free_goat", "take", "Take it all. He means it, and it would insult him to refuse.", "g_take",
-						["virtue:satya:+2", "virtue:dharma:+1"]
+						["virtue:satya:+1", "virtue:dharma:+1"]
 					),
 					D.pick(
 						"free_goat", "refuse", "Refuse it. A herder who has lost two goats cannot afford to give arrows away.",
-						"g_refuse", ["virtue:karuna:+3", "virtue:shaurya:-1"]
+						"g_refuse", ["virtue:karuna:+2", "virtue:shaurya:-1"]
 					),
 				],
 				"Rama",
@@ -426,7 +426,7 @@ static func _sc_free_shrine() -> Dictionary:
 						"Teach the village children to light the lamps and ring the bell, a few at a time, so that it is never one "
 							+ "person's duty.",
 						"s_children",
-						["virtue:dharma:+3", "virtue:karuna:+3"],
+						["virtue:dharma:+2", "virtue:karuna:+2"],
 						D.spirit(
 							"The chaitya's keeper",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to make duty something the "
@@ -435,12 +435,12 @@ static func _sc_free_shrine() -> Dictionary:
 					),
 					D.pick(
 						"free_shrine", "hermit", "Leave it to the hermit for now. He has kept it alone for years.", "s_hermit",
-						["virtue:satya:+2"]
+						["virtue:satya:+1"]
 					),
 					D.pick(
 						"free_shrine", "bell",
 						"Ring the bell yourself every evening for a month, and then ask the village to take it up.", "s_bell",
-						["virtue:dharma:+4", "virtue:shaurya:+1"]
+						["virtue:dharma:+2", "virtue:shaurya:+1"]
 					),
 				],
 				"Rama",
@@ -474,17 +474,17 @@ static func _sc_free_wild() -> Dictionary:
 						"plant",
 						"Take it home and plant it in the village square, where everyone can sit under it.",
 						"g_plant",
-						["virtue:karuna:+4", "virtue:dharma:+2"],
+						["virtue:karuna:+2", "virtue:dharma:+1"],
 						D.spirit(
 							"The seed of the grove",
 							"Valmiki tells no such errand. The answer closest to his Rama's conduct is to take what is freely given "
 								+ "and make it common.",
 						),
 					),
-					D.pick("free_grove", "keep", "Carry it with you, as a reminder of the way back.", "g_keep", ["virtue:satya:+2"]),
+					D.pick("free_grove", "keep", "Carry it with you, as a reminder of the way back.", "g_keep", ["virtue:satya:+1"]),
 					D.pick(
 						"free_grove", "leave", "Leave it where it is. Some places are better with nothing taken from them.", "g_leave",
-						["virtue:dharma:+3", "virtue:karuna:+1"]
+						["virtue:dharma:+2", "virtue:karuna:+1"]
 					),
 				],
 				"Rama",

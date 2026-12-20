@@ -84,7 +84,7 @@ static func _hanuman() -> Dictionary:
 						"embrace",
 						"Hanuman, I have nothing to give you that is equal to this. Take my embrace.",
 						"hn_embrace",
-						["virtue:karuna:+5", "virtue:dharma:+3", "bond:hanuman:+8"],
+						["virtue:karuna:+3", "virtue:dharma:+2", "bond:hanuman:+8"],
 						D.canon(
 							"Hanuman's reward", "Rama had nothing to give Hanuman equal to his deed, and gave him an embrace.",
 							"Yuddha Kanda"
@@ -92,12 +92,12 @@ static func _hanuman() -> Dictionary:
 					),
 					D.pick(
 						"sund_thanks", "court", "Before the whole court of Kishkindha I name you the first of my friends.", "hn_court",
-						["virtue:dharma:+4", "bond:hanuman:+5", "bond:sugriva:+2"]
+						["virtue:dharma:+2", "bond:hanuman:+5", "bond:sugriva:+2"]
 					),
 					D.pick(
 						"sund_thanks", "ask",
 						"Tell me again how she looked, and what she ate, and how she slept. I have not been able to stop thinking of it.",
-						"hn_s_ask", ["virtue:karuna:+4", "bond:hanuman:+5", "bond:sita:+3"]
+						"hn_s_ask", ["virtue:karuna:+2", "bond:hanuman:+5", "bond:sita:+3"]
 					),
 				],
 				"Rama",
@@ -181,7 +181,7 @@ static func _sc_sund_leap_nodes_1() -> Dictionary:
 					"touch",
 					"Thank him, and touch his peak with my hand. I will not stop, but I will not slight him.",
 					"l_touch",
-					["virtue:dharma:+4", "virtue:karuna:+3"],
+					["virtue:dharma:+2", "virtue:karuna:+2"],
 					D.canon(
 						"Mainaka", "Hanuman touched the golden mountain Mainaka in thanks, and went on without resting.",
 						"Sundara Kanda"
@@ -189,11 +189,11 @@ static func _sc_sund_leap_nodes_1() -> Dictionary:
 				),
 				D.pick(
 					"sund_mainaka", "rest", "A moment's rest on the golden peak would cost nothing.", "l_rest",
-					["virtue:karuna:+2", "virtue:shaurya:-3"]
+					["virtue:karuna:+1", "virtue:shaurya:-3"]
 				),
 				D.pick(
 					"sund_mainaka", "pass", "Fly past without a word. There is no time for courtesy.", "l_pass",
-					["virtue:shaurya:+3", "virtue:karuna:-2"]
+					["virtue:shaurya:+2", "virtue:karuna:-2"]
 				),
 			],
 			"Hanuman",
@@ -221,7 +221,7 @@ static func _sc_sund_leap_nodes_2() -> Dictionary:
 					"Let her open her mouth as wide as she likes. I will grow, then become small, enter her mouth, and leave "
 						+ "before she can close it.",
 					"l_shrink",
-					["virtue:satya:+4", "virtue:dharma:+3"],
+					["virtue:satya:+2", "virtue:dharma:+2"],
 					D.canon(
 						"Surasa",
 						"Surasa, sent to test Hanuman, opened her mouth wide. He shrank, passed through it and out, and she "
@@ -231,11 +231,11 @@ static func _sc_sund_leap_nodes_2() -> Dictionary:
 				),
 				D.pick(
 					"sund_surasa", "fight", "I will not be stopped. I will fight her.", "l_fight",
-					["virtue:shaurya:+4", "virtue:karuna:-3"]
+					["virtue:shaurya:+2", "virtue:karuna:-3"]
 				),
 				D.pick(
 					"sund_surasa", "ask", "Mother, I am on Rama's errand. Let me pass, and I will return and tell you everything.",
-					"l_ask", ["virtue:karuna:+4", "virtue:satya:+2"]
+					"l_ask", ["virtue:karuna:+2", "virtue:satya:+1"]
 				),
 			],
 			"Hanuman",
@@ -324,7 +324,7 @@ static func _sc_sund_ashoka() -> Dictionary:
 						"story",
 						"Sing Rama's story softly from the tree: his birth, the exile, her abduction. Then show the ring.",
 						"s_story",
-						["virtue:satya:+4", "virtue:karuna:+4", "bond:sita:+5"],
+						["virtue:satya:+2", "virtue:karuna:+2", "bond:sita:+5"],
 						D.canon(
 							"Hanuman and Sita",
 							"Hanuman hid in the tree and told Rama's story in a low voice until Sita raised her eyes. Then he showed "
@@ -335,11 +335,11 @@ static func _sc_sund_ashoka() -> Dictionary:
 					D.pick(
 						"sund_approach", "reveal",
 						"Come down at once, in a small shape, and say who you are before the guards come back.", "s_reveal",
-						["virtue:shaurya:+4", "virtue:satya:+2"]
+						["virtue:shaurya:+2", "virtue:satya:+1"]
 					),
 					D.pick(
 						"sund_approach", "wait", "Wait until the guards have slept and she is alone, then speak.", "s_wait",
-						["virtue:dharma:+3", "virtue:karuna:+2"]
+						["virtue:dharma:+2", "virtue:karuna:+1"]
 					),
 				],
 				"Hanuman",
@@ -440,7 +440,7 @@ static func _sc_sund_sita_nodes_2() -> Dictionary:
 					"accept",
 					"Accept her refusal. She wants Rama to come and win her back honourably, and that is her right.",
 					"t_accept",
-					["virtue:dharma:+4", "virtue:karuna:+3", "bond:sita:+5"],
+					["virtue:dharma:+2", "virtue:karuna:+2", "bond:sita:+5"],
 					D.canon(
 						"Sita's refusal",
 						"Hanuman offered to carry Sita away. She refused: she would not touch another man of her own will, and "
@@ -450,11 +450,11 @@ static func _sc_sund_sita_nodes_2() -> Dictionary:
 				),
 				D.pick(
 					"sund_carry", "press", "Press her. Every day she stays is a day she may be killed.", "t_press",
-					["virtue:shaurya:+3", "virtue:dharma:-3", "bond:sita:-2"]
+					["virtue:shaurya:+2", "virtue:dharma:-3", "bond:sita:-2"]
 				),
 				D.pick(
 					"sund_carry", "comfort", "Do not argue. Sit with her until she has stopped shaking, and speak of Rama.",
-					"t_comfort", ["virtue:karuna:+6", "bond:sita:+6"], D.gated("virtue:karuna>=65")
+					"t_comfort", ["virtue:karuna:+4", "bond:sita:+6"], D.gated("virtue:karuna>=65")
 				),
 			],
 			"Hanuman",

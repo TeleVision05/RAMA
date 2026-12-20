@@ -80,7 +80,7 @@ static func _sc_ayo_jabali_nodes_1() -> Dictionary:
 					"I cannot accept this. A king who breaks his word teaches his people to break theirs. Truth is the root of "
 						+ "dharma.",
 					"j_rebuke",
-					["virtue:satya:+6", "virtue:dharma:+3"],
+					["virtue:satya:+4", "virtue:dharma:+2"],
 					D.canon(
 						"Jabali's argument",
 						"Jabali argued that Rama should take the throne because there is nothing beyond this life. Rama answered "
@@ -94,7 +94,7 @@ static func _sc_ayo_jabali_nodes_1() -> Dictionary:
 					"Let me answer you by argument, Jabali. If there is no other world, who guards the ones we love? If no truth "
 						+ "binds us, what binds a king?",
 					"j_reason",
-					["virtue:satya:+2", "virtue:karuna:+3"],
+					["virtue:satya:+1", "virtue:karuna:+2"],
 				),
 				D.pick(
 					"ayo_jabali",
@@ -102,7 +102,7 @@ static func _sc_ayo_jabali_nodes_1() -> Dictionary:
 					"I have sworn in front of my father's body. Truth does not depend on my comfort. I would give up the throne "
 						+ "a hundred times.",
 					"j_oath",
-					["virtue:satya:+5", "virtue:shaurya:+3"],
+					["virtue:satya:+3", "virtue:shaurya:+2"],
 					D.gated("virtue:satya>=65"),
 				),
 			],

@@ -134,7 +134,7 @@ static func _vishvamitra_nodes_1() -> Dictionary:
 					"obey",
 					"My father's word and your command are one to me. I will come.",
 					"vm_go",
-					["virtue:dharma:+5"],
+					["virtue:dharma:+3"],
 					D.canon(
 						"The summons",
 						"Vishvamitra asked King Dasharatha for Rama. After Vasishtha spoke, the king let Rama and Lakshmana go with "
@@ -144,11 +144,11 @@ static func _vishvamitra_nodes_1() -> Dictionary:
 				),
 				D.pick(
 					"bala_summons", "learn", "Tell me what we will face, and I will be ready.", "vm_go",
-					["virtue:shaurya:+3", "virtue:satya:+2"]
+					["virtue:shaurya:+2", "virtue:satya:+1"]
 				),
 				D.pick(
 					"bala_summons", "brother", "Lakshmana walks where I walk. We go together.", "vm_go",
-					["bond:lakshmana:+6", "virtue:karuna:+3"]
+					["bond:lakshmana:+6", "virtue:karuna:+2"]
 				),
 			],
 		),
@@ -251,7 +251,7 @@ static func _sc_bala_tataka() -> Dictionary:
 						"obey",
 						"A woman... But my father bade me obey you without question. I will do it.",
 						"t_obey",
-						["virtue:dharma:+6", "virtue:karuna:-2"],
+						["virtue:dharma:+4", "virtue:karuna:-2"],
 						D.canon(
 							"Tataka's forest",
 							"Rama hesitated to strike a woman. Vishvamitra answered that duty to the helpless outweighs it, and Rama "
@@ -261,11 +261,11 @@ static func _sc_bala_tataka() -> Dictionary:
 					),
 					D.pick(
 						"bala_tataka", "turn", "Let me try to turn her from this first. Perhaps she can be driven off.", "t_turn",
-						["virtue:karuna:+6", "virtue:shaurya:-2"]
+						["virtue:karuna:+4", "virtue:shaurya:-2"]
 					),
 					D.pick(
 						"bala_tataka", "swift", "Then let it be quick, before she takes another life.", "t_swift",
-						["virtue:shaurya:+5", "virtue:karuna:-2"]
+						["virtue:shaurya:+3", "virtue:karuna:-2"]
 					),
 				],
 				"Rama",
@@ -299,7 +299,7 @@ static func _sc_bala_vigil() -> Dictionary:
 						"together",
 						"We keep it together, Lakshmana, awake, every night of the six.",
 						"v_tog",
-						["bond:lakshmana:+6", "virtue:dharma:+3"],
+						["bond:lakshmana:+6", "virtue:dharma:+2"],
 						D.canon(
 							"The vigil", "Rama and Lakshmana guarded the yajna for six days and nights without sleep.", "Bala Kanda"
 						),
@@ -307,11 +307,11 @@ static func _sc_bala_vigil() -> Dictionary:
 					D.pick(
 						"bala_vigil", "shifts",
 						"Lakshmana takes the first watch and I the second. We will both be rested for the sixth night.", "v_shift",
-						["virtue:satya:+2", "bond:lakshmana:+2"]
+						["virtue:satya:+1", "bond:lakshmana:+2"]
 					),
 					D.pick(
 						"bala_vigil", "alone", "I will keep the vigil alone, brother. You rest.", "v_alone",
-						["virtue:shaurya:+4", "bond:lakshmana:-3"]
+						["virtue:shaurya:+2", "bond:lakshmana:-3"]
 					),
 				],
 				"Rama",
@@ -360,7 +360,7 @@ static func _sc_bala_ahalya() -> Dictionary:
 						"feet",
 						"Rama and Lakshmana bow and touch her feet.",
 						"a_feet",
-						["virtue:dharma:+4", "virtue:karuna:+4"],
+						["virtue:dharma:+2", "virtue:karuna:+2"],
 						D.canon(
 							"Ahalya",
 							"Ahalya was not turned to stone. She lived unseen in ashes, fasting, until Rama came. Rama and Lakshmana "
@@ -370,11 +370,11 @@ static func _sc_bala_ahalya() -> Dictionary:
 					),
 					D.pick(
 						"bala_ahalya", "distance", "Stand back, Lakshmana. Her penance is her own. We greet her from here.", "a_far",
-						["virtue:satya:+3"]
+						["virtue:satya:+2"]
 					),
 					D.pick(
 						"bala_ahalya", "comfort", "I am sorry for the long years. You carry nothing that was your own wrong to bear.",
-						"a_comfort", ["virtue:karuna:+6", "bond:lakshmana:+2"], D.gated("virtue:karuna>=65")
+						"a_comfort", ["virtue:karuna:+4", "bond:lakshmana:+2"], D.gated("virtue:karuna>=65")
 					),
 				],
 				"Rama",
@@ -416,7 +416,7 @@ static func _sc_bala_janaka() -> Dictionary:
 						"leave",
 						"I bow to Vishvamitra and ask his leave. Then I take the bow.",
 						"j_leave",
-						["virtue:dharma:+5"],
+						["virtue:dharma:+3"],
 						D.canon(
 							"The bow of Shiva",
 							"At Janaka's yajna-shala Rama took up the bow at Vishvamitra's word, strung it, and it broke with a "
@@ -427,11 +427,11 @@ static func _sc_bala_janaka() -> Dictionary:
 					D.pick(
 						"bala_bow", "test",
 						"Lakshmana, check the cart and the string with me. I will not break a thing I do not understand.", "j_test",
-						["virtue:satya:+3", "bond:lakshmana:+3"]
+						["virtue:satya:+2", "bond:lakshmana:+3"]
 					),
 					D.pick(
 						"bala_bow", "proud", "Stand back, kings. This bow is lighter than it looks.", "j_proud",
-						["virtue:shaurya:+5", "virtue:dharma:-3"]
+						["virtue:shaurya:+3", "virtue:dharma:-3"]
 					),
 				],
 				"Rama",
@@ -466,7 +466,7 @@ static func _sc_bala_parashurama() -> Dictionary:
 						"calm",
 						"I honour you as a brahmana. I take the bow, and I will answer you.",
 						"p_calm",
-						["virtue:dharma:+4", "virtue:shaurya:+4"],
+						["virtue:dharma:+2", "virtue:shaurya:+2"],
 						D.canon(
 							"Parashurama",
 							"Rama took Vishnu's bow from Parashurama's hand, strung it and drew it. Parashurama's strength left him "
@@ -476,11 +476,11 @@ static func _sc_bala_parashurama() -> Dictionary:
 					),
 					D.pick(
 						"bala_parashurama", "plead", "Father, step back. Honoured one, there is no need for this. I will bow and go.",
-						"p_plead", ["virtue:karuna:+3", "virtue:shaurya:-3"]
+						"p_plead", ["virtue:karuna:+2", "virtue:shaurya:-3"]
 					),
 					D.pick(
 						"bala_parashurama", "boast", "Your fame is old. Mine has barely begun. Hold your ground.", "p_boast",
-						["virtue:shaurya:+5", "virtue:satya:-3"]
+						["virtue:shaurya:+3", "virtue:satya:-3"]
 					),
 				],
 				"Rama",

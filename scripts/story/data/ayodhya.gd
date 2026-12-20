@@ -93,7 +93,7 @@ static func _guha() -> Dictionary:
 						"boat",
 						"I thank you, friend, but I live now as an ascetic. I will take water and a boat, nothing more.",
 						"gu_boat",
-						["virtue:dharma:+5", "bond:guha:+8"],
+						["virtue:dharma:+3", "bond:guha:+8"],
 						D.canon(
 							"Guha",
 							"Guha the Nishada chief welcomed Rama with food and rest. Rama accepted only what an ascetic may take, "
@@ -103,12 +103,12 @@ static func _guha() -> Dictionary:
 					),
 					D.pick(
 						"ayo_guha", "feast", "We have walked far. We will eat with you tonight and cross at first light.", "gu_feast",
-						["virtue:karuna:+3", "bond:guha:+4", "virtue:dharma:-2"]
+						["virtue:karuna:+2", "bond:guha:+4", "virtue:dharma:-2"]
 					),
 					D.pick(
 						"ayo_guha", "watch",
 						"I take your boat, and I ask something else: keep this crossing, in case Ayodhya sends for us.", "gu_watch",
-						["virtue:satya:+3", "bond:guha:+5"]
+						["virtue:satya:+2", "bond:guha:+5"]
 					),
 				],
 				"Rama",
@@ -144,7 +144,7 @@ static func _bharata() -> Dictionary:
 						"regent",
 						"Take my sandals. Rule as my regent for fourteen years, and I will come home at the end of them.",
 						"bh_end",
-						["virtue:satya:+5", "virtue:dharma:+3"],
+						["virtue:satya:+3", "virtue:dharma:+2"],
 						D.canon(
 							"The sandals",
 							"Bharata asked Rama to return. Rama refused, and gave him his sandals. Bharata placed them on the throne and "
@@ -154,11 +154,11 @@ static func _bharata() -> Dictionary:
 					),
 					D.pick(
 						"ayo_paduka", "own", "Rule in your own right, Bharata. You are the king our father named, and you are fit.",
-						"bh_end", ["virtue:dharma:+4", "virtue:karuna:+2"]
+						"bh_end", ["virtue:dharma:+2", "virtue:karuna:+1"]
 					),
 					D.pick(
 						"ayo_paduka", "embrace", "Say nothing more. Take the sandals, and take me as your brother.", "bh_end",
-						["virtue:karuna:+5"]
+						["virtue:karuna:+3"]
 					),
 				],
 				"Rama",
@@ -239,7 +239,7 @@ static func _sc_ayo_court() -> Dictionary:
 						"calm",
 						"I will go to the forest today, Mother. I need no persuasion. Bharata will be king.",
 						"c_calm",
-						["virtue:dharma:+6", "virtue:satya:+3"],
+						["virtue:dharma:+4", "virtue:satya:+2"],
 						D.canon(
 							"The exile",
 							"Rama showed no anger. He accepted the exile at once, because his father's word had been given, and "
@@ -250,11 +250,11 @@ static func _sc_ayo_court() -> Dictionary:
 					D.pick(
 						"ayo_exile", "tender",
 						"Father, look at me. I will go, and I will not blame you. Do not break yourself over a promise.", "c_tender",
-						["virtue:karuna:+5", "virtue:dharma:+2"]
+						["virtue:karuna:+3", "virtue:dharma:+1"]
 					),
 					D.pick(
 						"ayo_exile", "ask", "Mother, you could have told me this yourself. I would have gone without a word.", "c_ask",
-						["virtue:satya:+3", "virtue:karuna:-2"]
+						["virtue:satya:+2", "virtue:karuna:-2"]
 					),
 				],
 				"Rama",
@@ -289,7 +289,7 @@ static func _sc_ayo_anger() -> Dictionary:
 						"calm",
 						"Lakshmana, this is not our father's fault, nor fate's cruelty alone. His word is given. Put your sword down.",
 						"a_calm",
-						["virtue:dharma:+4", "bond:lakshmana:+4"],
+						["virtue:dharma:+2", "bond:lakshmana:+4"],
 						D.canon(
 							"Lakshmana's anger",
 							"Lakshmana was furious at the exile. Rama told him it was fate and their father's promise, and that he "
@@ -299,11 +299,11 @@ static func _sc_ayo_anger() -> Dictionary:
 					),
 					D.pick(
 						"ayo_lakshmana", "forest", "Keep that fire for the forest. There will be those who deserve it.", "a_forest",
-						["virtue:shaurya:+4", "bond:lakshmana:+5"]
+						["virtue:shaurya:+2", "bond:lakshmana:+5"]
 					),
 					D.pick(
 						"ayo_lakshmana", "oath", "Come with me, then. But swear that you will not raise your hand in Ayodhya.",
-						"a_oath", ["virtue:satya:+3", "bond:lakshmana:+3"]
+						"a_oath", ["virtue:satya:+2", "bond:lakshmana:+3"]
 					),
 				],
 				"Rama",
@@ -342,7 +342,7 @@ static func _sc_ayo_sita() -> Dictionary:
 						"relent",
 						"Come, then. Share the forest as you shared the palace.",
 						"s_end",
-						["virtue:karuna:+4", "bond:sita:+8"],
+						["virtue:karuna:+2", "bond:sita:+8"],
 						D.canon(
 							"Sita insists",
 							"Rama first refused to take Sita into the forest. She insisted that a wife's place is with her husband, "
@@ -353,11 +353,11 @@ static func _sc_ayo_sita() -> Dictionary:
 					D.pick(
 						"ayo_sita", "warn",
 						"One more warning, and then yes: the forest is not the garden, and I cannot always guard you.", "s_end",
-						["virtue:satya:+4", "bond:sita:+4"]
+						["virtue:satya:+2", "bond:sita:+4"]
 					),
 					D.pick(
 						"ayo_sita", "charge", "Lakshmana, you hear her. You will guard her as you guard me.", "s_end",
-						["virtue:dharma:+3", "bond:sita:+3", "bond:lakshmana:+3"]
+						["virtue:dharma:+2", "bond:sita:+3", "bond:lakshmana:+3"]
 					),
 				],
 				"Rama",

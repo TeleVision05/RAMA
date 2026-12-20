@@ -33,7 +33,7 @@ static func _sc_sund_grove() -> Dictionary:
 						"break",
 						"Break the grove, trees and gate and all, until Ravana sends someone to stop me. Then I will see what he has.",
 						"g_break",
-						["virtue:shaurya:+5", "virtue:satya:+2"],
+						["virtue:shaurya:+3", "virtue:satya:+1"],
 						D.canon(
 							"The grove",
 							"Hanuman broke the Ashoka grove on purpose, to draw Ravana's attention and learn his strength. "
@@ -43,11 +43,11 @@ static func _sc_sund_grove() -> Dictionary:
 					),
 					D.pick(
 						"sund_grove", "posts", "Break only the guard posts and the gate. The trees did nothing wrong.", "g_posts",
-						["virtue:karuna:+4", "virtue:shaurya:+2"]
+						["virtue:karuna:+2", "virtue:shaurya:+1"]
 					),
 					D.pick(
 						"sund_grove", "leave", "Leave quietly. I have what I came for. Why take any more risk?", "g_leave",
-						["virtue:dharma:+2", "virtue:shaurya:-3"]
+						["virtue:dharma:+1", "virtue:shaurya:-3"]
 					),
 				],
 				"Hanuman",
@@ -96,7 +96,7 @@ static func _sc_sund_court() -> Dictionary:
 						"Give back Sita, and make peace with Rama. He is not a man you can defeat, and I am telling you for your own "
 							+ "sake.",
 						"c_counsel",
-						["virtue:dharma:+5", "virtue:satya:+3"],
+						["virtue:dharma:+3", "virtue:satya:+2"],
 						D.canon(
 							"Ravana's court",
 							"Hanuman told Ravana to return Sita and make peace with Rama. Ravana ordered his death, and Vibhishana "
@@ -107,11 +107,11 @@ static func _sc_sund_court() -> Dictionary:
 					D.pick(
 						"sund_counsel", "threat",
 						"Rama will come with an army and burn your city to the ground. Give her back while you have a city.",
-						"c_threat", ["virtue:shaurya:+5", "virtue:dharma:-2"]
+						"c_threat", ["virtue:shaurya:+3", "virtue:dharma:-2"]
 					),
 					D.pick(
 						"sund_counsel", "silent", "Say nothing more. He has heard what I came to say. Let him decide.", "c_silent",
-						["virtue:satya:+2", "virtue:karuna:+2"]
+						["virtue:satya:+1", "virtue:karuna:+1"]
 					),
 				],
 				"Hanuman",

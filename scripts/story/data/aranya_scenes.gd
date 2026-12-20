@@ -46,7 +46,7 @@ static func _sc_aran_deer() -> Dictionary:
 						"If it is a rakshasa, I will kill it. If it is a deer, we have the skin. Lakshmana, guard Sita. Do not leave "
 							+ "her for any sound you hear.",
 						"d_guard",
-						["virtue:dharma:+3", "virtue:shaurya:+3", "bond:lakshmana:+2"],
+						["virtue:dharma:+2", "virtue:shaurya:+2", "bond:lakshmana:+2"],
 						D.canon(
 							"The golden deer",
 							"Rama went after the deer despite Lakshmana's warning that it was a trick, and told Lakshmana to guard "
@@ -57,12 +57,12 @@ static func _sc_aran_deer() -> Dictionary:
 					D.pick(
 						"aran_deer", "signal",
 						"I will go. If I am not back by dusk, take Sita to Jatayu and send word south. Lakshmana, watch the east path.",
-						"d_signal", ["virtue:satya:+3", "bond:lakshmana:+3"]
+						"d_signal", ["virtue:satya:+2", "bond:lakshmana:+3"]
 					),
 					D.pick(
 						"aran_deer", "quick",
 						"I will be back before it is dark. Sita, do not worry, and Lakshmana, you are right to doubt it.", "d_quick",
-						["virtue:karuna:+3", "bond:sita:+3"]
+						["virtue:karuna:+2", "bond:sita:+3"]
 					),
 				],
 				"Rama",
@@ -106,7 +106,7 @@ static func _sc_aran_return() -> Dictionary:
 						"rebuke",
 						"You were wrong to leave her, Lakshmana. Her anger gave you no right. Come. We must run.",
 						"r_rebuke",
-						["virtue:dharma:+4", "virtue:satya:+3", "bond:lakshmana:-3"],
+						["virtue:dharma:+2", "virtue:satya:+2", "bond:lakshmana:-3"],
 						D.canon(
 							"Lakshmana returns",
 							"Rama met Lakshmana on the way back and rebuked him for leaving Sita, though he understood that her "
@@ -116,9 +116,9 @@ static func _sc_aran_return() -> Dictionary:
 					),
 					D.pick(
 						"aran_return", "gentle", "It is my fault more than yours. I should not have gone. Come, we run.", "r_gentle",
-						["virtue:karuna:+5", "bond:lakshmana:+5"]
+						["virtue:karuna:+3", "bond:lakshmana:+5"]
 					),
-					D.pick("aran_return", "silent", "Say nothing more. Run.", "r_silent", ["virtue:shaurya:+3"]),
+					D.pick("aran_return", "silent", "Say nothing more. Run.", "r_silent", ["virtue:shaurya:+2"]),
 				],
 				"Rama",
 			),
@@ -187,7 +187,7 @@ static func _sc_aran_shabari() -> Dictionary:
 						"accept",
 						"Mother, I accept what you have gathered. It is the best meal we have been given.",
 						"k_accept",
-						["virtue:karuna:+5", "virtue:satya:+2"],
+						["virtue:karuna:+3", "virtue:satya:+1"],
 						D.canon(
 							"Shabari",
 							"Shabari, a disciple of Matanga, offered Rama fruit and roots she had gathered. She showed him Matanga's "
@@ -197,12 +197,12 @@ static func _sc_aran_shabari() -> Dictionary:
 					),
 					D.pick(
 						"aran_shabari", "ask", "Tell us first about your teachers, and about this place. We will eat after.", "k_ask",
-						["virtue:dharma:+3", "virtue:satya:+3"]
+						["virtue:dharma:+2", "virtue:satya:+2"]
 					),
 					D.pick(
 						"aran_shabari", "rest",
 						"Mother, you have carried too much for too long. Sit down. We will gather for ourselves tonight.", "k_rest",
-						["virtue:karuna:+6", "virtue:dharma:-2"]
+						["virtue:karuna:+4", "virtue:dharma:-2"]
 					),
 				],
 				"Rama",

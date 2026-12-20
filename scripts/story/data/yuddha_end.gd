@@ -56,7 +56,7 @@ static func _sc_yud_serpent() -> Dictionary:
 						"field",
 						"I will meet you here, and I will not run from you. Do your duty, and I will do mine.",
 						"s_field",
-						["virtue:shaurya:+5", "virtue:dharma:+3"],
+						["virtue:shaurya:+3", "virtue:dharma:+2"],
 						D.canon(
 							"Kumbhakarna",
 							"Kumbhakarna advised Ravana to return Sita, but fought for his brother anyway. He fell to Rama's arrows.",
@@ -65,11 +65,11 @@ static func _sc_yud_serpent() -> Dictionary:
 					),
 					D.pick(
 						"yud_kumbhakarna", "offer", "You have spoken the truth to your brother. Stand aside, and I will not fight you.",
-						"s_offer", ["virtue:karuna:+5", "virtue:shaurya:-2"]
+						"s_offer", ["virtue:karuna:+3", "virtue:shaurya:-2"]
 					),
 					D.pick(
 						"yud_kumbhakarna", "alone", "Sugriva, take the vanaras back. I will meet him alone.", "s_alone",
-						["virtue:dharma:+3", "virtue:karuna:+3", "bond:sugriva:+2"]
+						["virtue:dharma:+2", "virtue:karuna:+2", "bond:sugriva:+2"]
 					),
 				],
 				"Rama",
@@ -117,7 +117,7 @@ static func _sc_yud_nikumbhila_nodes_1() -> Dictionary:
 					"bless",
 					"Go, Lakshmana, and come back. Vibhishana, keep him beside you. I give you my blessing and my bow.",
 					"n_bless",
-					["virtue:karuna:+4", "bond:lakshmana:+6"],
+					["virtue:karuna:+2", "bond:lakshmana:+6"],
 					D.canon(
 						"Nikumbhila",
 						"Lakshmana, with Vibhishana and Hanuman, went to Nikumbhila and killed Indrajit before his rite was done.",
@@ -127,11 +127,11 @@ static func _sc_yud_nikumbhila_nodes_1() -> Dictionary:
 				D.pick(
 					"yud_blessing", "charge",
 					"Go. Break the rite before the last offering. Do not let him finish it, whatever it costs.", "n_charge",
-					["virtue:shaurya:+4", "virtue:dharma:+2", "bond:lakshmana:+3"]
+					["virtue:shaurya:+2", "virtue:dharma:+1", "bond:lakshmana:+3"]
 				),
 				D.pick(
 					"yud_blessing", "warn", "Go, but remember that Indrajit has beaten both of us before. Fight with your head.",
-					"n_warn", ["virtue:satya:+3", "bond:lakshmana:+4"]
+					"n_warn", ["virtue:satya:+2", "bond:lakshmana:+4"]
 				),
 			],
 			"Rama",
@@ -165,7 +165,7 @@ static func _sc_yud_nikumbhila_nodes_2() -> Dictionary:
 					"lament",
 					"Cry out: 'I would not care for the kingdom, or Sita, or my own life, if I had lost you.' Call for Sushena.",
 					"n_lament",
-					["virtue:karuna:+5", "bond:lakshmana:+6"],
+					["virtue:karuna:+3", "bond:lakshmana:+6"],
 					D.canon(
 						"Lakshmana struck",
 						"Ravana's spear struck Lakshmana. Rama lamented, and Sushena named the herbs of the Himalaya, which "
@@ -175,12 +175,12 @@ static func _sc_yud_nikumbhila_nodes_2() -> Dictionary:
 				),
 				D.pick(
 					"yud_grief", "vengeance", "Rise, and take your bow. Ravana will not leave this field alive.", "n_vengeance",
-					["virtue:shaurya:+5", "virtue:karuna:-3"]
+					["virtue:shaurya:+3", "virtue:karuna:-3"]
 				),
 				D.pick(
 					"yud_grief", "calm",
 					"Sit beside him and say nothing. Ask Sushena what can be done, and keep your face still for the army.",
-					"n_calm", ["virtue:dharma:+4", "virtue:satya:+2"]
+					"n_calm", ["virtue:dharma:+2", "virtue:satya:+1"]
 				),
 			],
 			"Rama",
@@ -256,7 +256,7 @@ static func _sc_yud_aditya() -> Dictionary:
 						"full",
 						"Sip water three times, face the sun, and listen with my whole mind. Then recite the hymn, line by line.",
 						"a_full",
-						["virtue:dharma:+4", "virtue:satya:+3"],
+						["virtue:dharma:+2", "virtue:satya:+2"],
 						D.canon(
 							"The Aditya Hridaya",
 							"Agastya taught Rama the Aditya Hridaya on the battlefield. Rama sipped water three times, recited it, "
@@ -266,11 +266,11 @@ static func _sc_yud_aditya() -> Dictionary:
 					),
 					D.pick(
 						"yud_hymn", "quick", "There is no time, Maharshi. Tell me quickly, and I will say it as I fight.", "a_quick",
-						["virtue:shaurya:+4", "virtue:dharma:-2"]
+						["virtue:shaurya:+2", "virtue:dharma:-2"]
 					),
 					D.pick(
 						"yud_hymn", "ask", "Maharshi, say it again, slowly. I will say it back.", "a_ask",
-						["virtue:satya:+4", "virtue:karuna:+2"]
+						["virtue:satya:+2", "virtue:karuna:+1"]
 					),
 				],
 				"Rama",
@@ -331,7 +331,7 @@ static func _sc_yud_coronation_nodes_1() -> Dictionary:
 					"I fought for my family's honour, not for my own joy. I do not know what was done to you in Ravana's house. "
 						+ "You are free to go where you wish.",
 					"c_stern",
-					["virtue:dharma:+4", "virtue:karuna:-4", "bond:sita:-6"],
+					["virtue:dharma:+2", "virtue:karuna:-4", "bond:sita:-6"],
 					D.canon(
 						"The ordeal",
 						"Rama spoke harshly to Sita before the army. She entered the fire. Agni gave her back unburned, and the "
@@ -345,11 +345,11 @@ static func _sc_yud_coronation_nodes_1() -> Dictionary:
 					"I have never doubted your heart, Sita. But the army must see what I already know. Forgive me for what I am "
 						+ "about to ask.",
 					"c_open",
-					["virtue:satya:+4", "virtue:karuna:+3", "bond:sita:+2"],
+					["virtue:satya:+2", "virtue:karuna:+2", "bond:sita:+2"],
 				),
 				D.pick(
 					"yud_ordeal", "choose", "I will not command you. Whatever you decide, I will accept.", "c_choose",
-					["virtue:karuna:+4", "virtue:dharma:+2", "bond:sita:+3"]
+					["virtue:karuna:+2", "virtue:dharma:+1", "bond:sita:+3"]
 				),
 			],
 			"Rama",
@@ -408,7 +408,7 @@ static func _sc_yud_coronation_nodes_2() -> Dictionary:
 					"I name those who stood with me: Sugriva, Vibhishana, Angada, Hanuman, Lakshmana. Without them, I would be "
 						+ "nothing.",
 					"c_honour",
-					["virtue:karuna:+4", "virtue:dharma:+3", "bond:sugriva:+3", "bond:hanuman:+3"],
+					["virtue:karuna:+2", "virtue:dharma:+2", "bond:sugriva:+3", "bond:hanuman:+3"],
 					D.canon(
 						"The coronation",
 						"Rama was crowned in Ayodhya, and gave gifts to those who had fought beside him. Sita gave Hanuman a "
@@ -422,11 +422,11 @@ static func _sc_yud_coronation_nodes_2() -> Dictionary:
 					"I speak first to the people of Ayodhya, who waited fourteen years. I owe them a king who will not break his "
 						+ "word.",
 					"c_people",
-					["virtue:dharma:+5", "virtue:satya:+2"],
+					["virtue:dharma:+3", "virtue:satya:+1"],
 				),
 				D.pick(
 					"yud_rule", "few", "I will say little. A king's reign is his speech.", "c_few",
-					["virtue:satya:+4", "virtue:shaurya:+2"]
+					["virtue:satya:+2", "virtue:shaurya:+1"]
 				),
 			],
 			"Rama",

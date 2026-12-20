@@ -180,7 +180,7 @@ static func _sc_yud_refuge() -> Dictionary:
 						"I will not refuse anyone who comes to me with joined hands. Even if Ravana himself came, I would give him "
 							+ "refuge. Bring him in.",
 						"f_accept",
-						["virtue:dharma:+6", "virtue:karuna:+3", "bond:vibhishana:+8"],
+						["virtue:dharma:+4", "virtue:karuna:+2", "bond:vibhishana:+8"],
 						D.canon(
 							"Vibhishana's refuge",
 							"Vibhishana came to Rama for refuge. Sugriva's council doubted him, and Rama answered that he would "
@@ -190,11 +190,11 @@ static func _sc_yud_refuge() -> Dictionary:
 					),
 					D.pick(
 						"yud_refuge", "test", "Hanuman, you have been to Lanka. Tell me again what you saw of him. Then I will answer.",
-						"f_test", ["virtue:satya:+3", "bond:hanuman:+3", "bond:vibhishana:+4"]
+						"f_test", ["virtue:satya:+2", "bond:hanuman:+3", "bond:vibhishana:+4"]
 					),
 					D.pick(
 						"yud_refuge", "vouch", "Sugriva, I take your doubt seriously. Will you vouch for him, if I do?", "f_vouch",
-						["virtue:karuna:+3", "bond:sugriva:+4", "bond:vibhishana:+4"], D.gated("bond:sugriva>=65")
+						["virtue:karuna:+2", "bond:sugriva:+4", "bond:vibhishana:+4"], D.gated("bond:sugriva>=65")
 					),
 				],
 				"Rama",
@@ -247,7 +247,7 @@ static func _sc_yud_vigil() -> Dictionary:
 						"bow",
 						"Take up the bow, and fit the weapon of Brahma to the string. I will dry the sea if I must.",
 						"v_bow",
-						["virtue:shaurya:+5", "virtue:dharma:+1"],
+						["virtue:shaurya:+3", "virtue:dharma:+1"],
 						D.canon(
 							"The sea",
 							"After three days of silence from Samudra, Rama took up his bow in anger, and the sea-lord came and told "
@@ -257,11 +257,11 @@ static func _sc_yud_vigil() -> Dictionary:
 					),
 					D.pick(
 						"yud_ocean", "wait", "One more dawn. The sea has not refused. It has only not yet answered.", "v_wait",
-						["virtue:karuna:+4", "virtue:dharma:+2", "virtue:shaurya:-2"]
+						["virtue:karuna:+2", "virtue:dharma:+1", "virtue:shaurya:-2"]
 					),
 					D.pick(
 						"yud_ocean", "ask", "Vibhishana, you know Lanka's sea. Is there another way across?", "v_ask",
-						["virtue:satya:+3", "bond:vibhishana:+3"]
+						["virtue:satya:+2", "bond:vibhishana:+3"]
 					),
 				],
 				"Rama",
@@ -340,7 +340,7 @@ static func _sc_yud_embassy_nodes() -> Dictionary:
 					"last",
 					"Tell him: return Sita, and live. If not, Lanka falls, and he with it.",
 					"e_last",
-					["virtue:dharma:+4", "virtue:shaurya:+3"],
+					["virtue:dharma:+2", "virtue:shaurya:+2"],
 					D.canon(
 						"Angada's embassy", "Rama sent Angada to Ravana as a last offer of peace before the war. Ravana refused.",
 						"Yuddha Kanda"
@@ -348,11 +348,11 @@ static func _sc_yud_embassy_nodes() -> Dictionary:
 				),
 				D.pick(
 					"yud_embassy", "kingdom", "Tell him he may keep his throne if he returns her. I want only Sita.", "e_kingdom",
-					["virtue:karuna:+5", "virtue:shaurya:-2"]
+					["virtue:karuna:+3", "virtue:shaurya:-2"]
 				),
 				D.pick(
 					"yud_embassy", "short", "Tell him only that Rama is at his gate.", "e_short",
-					["virtue:shaurya:+5", "virtue:karuna:-2"]
+					["virtue:shaurya:+3", "virtue:karuna:-2"]
 				),
 			],
 			"Rama",
