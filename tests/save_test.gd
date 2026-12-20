@@ -26,6 +26,10 @@ func _run() -> void:
 	GameState.add_item("temple_bell", 1)
 	GameState.discover("shrine", "The Forgotten Shrine")
 	GameState.set_flag("bell_returned", true)
+	StoryState.add_virtue("karuna", 17)
+	StoryState.add_bond("hanuman", 12)
+	StoryState.record_choice("bala_tataka", "turn")
+	StoryState.unlock("tataka")
 	GameState.quests["forest_path"] = {"state": "active", "objectives": {"talk": 1, "investigate": 0}}
 	await get_tree().physics_frame
 
@@ -67,6 +71,21 @@ func _run() -> void:
 		fails.append("quest state not restored")
 	elif String(GameState.quests["forest_path"].get("state", "")) != "active":
 		fails.append("quest state wrong after load")
+
+	# The story's block rides in the same file.
+	if StoryState.virtue("karuna") != 67 or StoryState.bond("hanuman") != 52:
+		fails.append("virtues or bonds not restored (%d, %d)" % [StoryState.virtue("karuna"), StoryState.bond("hanuman")])
+	if not StoryState.chose("bala_tataka", "turn") or not StoryState.has_entry("tataka"):
+		fails.append("choice log or Grantha not restored")
+
+	# A save from before the story (version 3, no story block) loads with the defaults.
+	var old: Dictionary = GameState.to_dict()
+	old.erase("story")
+	old["version"] = 3
+	GameState.reset()
+	GameState.from_dict(old)
+	if StoryState.virtue("karuna") != 50 or StoryState.bond("hanuman") != 40 or not StoryState.choice_log().is_empty():
+		fails.append("a version 3 save did not migrate to the starting virtues")
 
 	var summ := GameState.slot_summary(3)
 	print("slot summary: %s" % summ)
