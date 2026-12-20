@@ -105,6 +105,34 @@ func _run() -> void:
 	if game.load_game(empty_slot):
 		fails.append("loading an empty slot reported success")
 
+	# The pause menu's Save and Load go through the running game, so they capture and
+	# restore the live world and not only what GameState last held.
+	# The menu only has the player's own three slots, so it works in a scratch folder.
+	var real_dir: String = GameState.save_dir
+	var scratch := "user://save_test_menu"
+	GameState.save_dir = scratch
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(scratch))
+	var menu := SaveMenu.new()
+	add_child(menu)
+	menu.game = game
+	var there := Vector3(-120.0, 0.0, 60.0)
+	there.y = game.world.map.height_at(there.x, there.z) + 0.2
+	p.global_position = there
+	menu.open_as("save")
+	if not menu.use_slot(2):
+		fails.append("the pause menu could not save")
+	p.global_position = here
+	menu.open_as("load")
+	if not menu.use_slot(2):
+		fails.append("the pause menu could not load")
+	var back := Vector2(p.global_position.x, p.global_position.z)
+	if back.distance_to(Vector2(there.x, there.z)) > 1.0:
+		fails.append("the pause menu's save did not capture where the player stood (came back at %s)" % back)
+	menu.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.slot_path(2)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
+	GameState.save_dir = real_dir
+
 	print("RESULT: " + ("PASS" if fails.is_empty() else "FAIL"))
 	for f in fails:
 		print("  ! " + f)

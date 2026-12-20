@@ -551,6 +551,7 @@ func open_panel(panel: Control) -> void:
 
 
 func open_save_menu(mode: String) -> void:
+	save_menu.game = game
 	save_menu.open_as(mode)
 	if not _stack.has(save_menu):
 		open_panel(save_menu)
