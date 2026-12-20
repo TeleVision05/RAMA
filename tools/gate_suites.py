@@ -99,6 +99,9 @@ SUITES = [
     # Villagers lose shadows, animation rate and then their draw with distance.
     Suite("npclod", "res://scenes/npc_lod_test.tscn", "headless", 120, fast=True),
     Suite("cast", "res://scenes/cast_test.tscn", "headless", 300),
+    # The story's sets: props exist, stand on the ground, keep off the spawn circle and the
+    # roads; gather spots have models; no stone-tower builder; the bridge deck is dry.
+    Suite("sets", "res://tests/sets_test.tscn", "headless", 300),
     # A damaged save, a cut-off world cache and an unsupported renderer all end safely;
     # the loading screen's progress only moves forward.
     Suite("failsafe", "res://scenes/failsafe_test.tscn", "headless", 300),

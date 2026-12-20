@@ -2,6 +2,7 @@ class_name ArchMisc
 extends RefCounted
 ## Procedural odds and ends that have no period model yet: stone steps, field bunds, washing lines and fire pits.
 
+
 static func steps_geom(k: ArchKit.Kit, a: Vector3, b: Vector3, width: float, base_drop: float, balustrade: bool = true) -> void:
 	var lo: Vector3 = a if a.y <= b.y else b
 	var hi: Vector3 = b if a.y <= b.y else a
@@ -55,10 +56,10 @@ static func steps_geom(k: ArchKit.Kit, a: Vector3, b: Vector3, width: float, bas
 		k.box("carved", Transform3D(Basis.IDENTITY, Vector3(a0.x, ntop + 0.16, a0.z)), Vector3(0.46, 0.32, 0.46))
 
 
-## Carved stairway used on the shrine knoll.
+## Plain stair cut into the shrine knoll: stepped earth and stone, no carved balustrade.
 static func stone_steps(from: Vector3, to: Vector3, width: float = 3.0) -> Node3D:
 	var k := ArchKit.Kit.new()
-	steps_geom(k, from, to, width, 1.6, true)
+	steps_geom(k, from, to, width, 1.6, false)
 	return k.node("Steps")
 
 
@@ -99,6 +100,7 @@ static func bund(points: Array, base_w: float = 0.95, top_w: float = 0.45, heigh
 
 # ===========================================================================
 # Ruins
+
 
 static func washing_line(seed_i: int = 0, span: float = 4.5) -> Node3D:
 	var k := ArchKit.Kit.new()

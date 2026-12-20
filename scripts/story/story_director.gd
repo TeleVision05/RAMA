@@ -19,7 +19,7 @@ const SPOTS: Array = [
 	["forest_fruit", Vector2(18, 8)],
 	["forest_roots", Vector2(-14, -16)],
 	["forest_roots", Vector2(-20, -8)],
-	["firewood", Vector2(6, 22)],
+	["firewood", Vector2(18, 24)],
 	["firewood", Vector2(-4, 26)],
 	["firewood", Vector2(-12, 20)],
 	["water_jar", Vector2(-24, 10)],

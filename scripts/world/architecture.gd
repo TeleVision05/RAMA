@@ -11,7 +11,7 @@ extends RefCounted
 ##   * the origin is at ground level, and anything with a buried footing carries it below 0;
 ##   * every builder takes a seed and varies the instance with it (variant, size).
 ##
-## What is still procedural lives in ArchRuins, ArchMisc and ArchMeshes.
+## What is still procedural lives in ArchMisc and ArchMeshes.
 
 const FRONT_TURN := PI * 0.5  # Blender -Y (front) -> Godot +Z; +90 degrees about Y -> +X
 
@@ -40,6 +40,11 @@ static func _prop(prop_name: String, node_name: String, seed_i: int, turn: float
 	m.transform = Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3.ONE * s), Vector3.ZERO)
 	root.add_child(m)
 	return root
+
+
+## Any prop, turned like every building: its front (and open long side) faces local +X.
+static func model(prop_name: String, jitter_seed: int = 0, jitter: float = 0.0) -> Node3D:
+	return _prop(prop_name, prop_name, jitter_seed, FRONT_TURN, jitter)
 
 
 static func _pick(names: Array, seed_i: int) -> String:
@@ -82,6 +87,12 @@ static func shrine(_foundation: float = 2.6) -> Node3D:
 ## The same platform and railing with the middle left open, for a tree planted by the game.
 static func shrine_open() -> Node3D:
 	return _prop("tree_shrine_open", "ShrineOpen", 0, FRONT_TURN, 0.0)
+
+
+## The hilltop chaitya: a timber and brick apsidal hall under a barrel-vaulted thatch roof,
+## inside its railing, with a torana at the stair. Its facade faces local +X like the rest.
+static func chaitya() -> Node3D:
+	return _prop("apsidal_chaitya", "Chaitya", 0, FRONT_TURN, 0.0)
 
 
 static func shrine_small(seed_i: int = 0) -> Node3D:
@@ -139,11 +150,11 @@ static func basket(seed_i: int = 0) -> Node3D:
 
 ## Mesh sources for MultiMesh scatter: the model's own mesh, drawn many times.
 static func water_pot_mesh(_seed_i: int) -> Mesh:
-	return PropLibrary.mesh_of("pot_water")
+	return PropLibrary.baked_mesh("pot_water")
 
 
 static func basket_mesh(_seed_i: int) -> Mesh:
-	return PropLibrary.mesh_of("basket")
+	return PropLibrary.baked_mesh("basket")
 
 
 ## A standing lamp. `lit` adds a warm light, which is what makes the village read after dark.
@@ -206,7 +217,7 @@ static func bridge(length: float, camber: float = 1.25, pier_depth: float = 7.0)
 		var xf := Transform3D(Basis(Vector3.BACK, pitch), Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.0))
 		var bay := PropLibrary.make("bridge_timber")
 		if bay != null:
-			bay.transform = xf * Transform3D(Basis.from_scale(Vector3(bay_len / 4.0, 1.0, 1.0)), Vector3.ZERO)
+			bay.transform = (xf * Transform3D(Basis.from_scale(Vector3(bay_len / 4.0, 1.0, 1.0)), Vector3.ZERO))
 			root.add_child(bay)
 		_deck_box(body, xf, bay_len)
 		if i > 0:
@@ -251,22 +262,6 @@ static func washing_line(seed_i: int = 0, span: float = 4.5) -> Node3D:
 
 static func firepit(seed_i: int = 0, tripod: bool = true) -> Node3D:
 	return ArchMisc.firepit(seed_i, tripod)
-
-
-static func ruin_wall(seed_i: int) -> Node3D:
-	return ArchRuins.ruin_wall(seed_i)
-
-
-static func broken_pillar(seed_i: int) -> Node3D:
-	return ArchRuins.broken_pillar(seed_i)
-
-
-static func fallen_lintel(seed_i: int) -> Node3D:
-	return ArchRuins.fallen_lintel(seed_i)
-
-
-static func stone_block_mesh(seed_i: int) -> ArrayMesh:
-	return ArchRuins.stone_block_mesh(seed_i)
 
 
 ## The rakshasa camp keeps its stretched-hide shelter; the leaf lean_to is the hermits'.

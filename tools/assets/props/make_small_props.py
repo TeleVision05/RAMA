@@ -42,10 +42,11 @@ def basket():
         prof.append((0.19 + 0.09 * t + (0.012 if i % 2 else 0.0), 0.02 + 0.30 * t))
     prof += [(0.29, 0.32), (0.265, 0.325), (0.25, 0.30)]
     P.lathe("basket_body", prof, (0, 0, 0), M("bamboo", 0.9), "soft", segs=14, sharp=70)
-    P.torus("basket_rim", (0, 0, 0.32), 0.275, 0.018, M("bamboo_old"), "soft", segs=14, msegs=4)
-    for i in range(4):  # a handful of grain heaped in the mouth
-        a = i * math.pi / 2
-        P.sphere("grain", (0.07 * math.cos(a), 0.07 * math.sin(a), 0.31), (0.1, 0.1, 0.05), M("jasmine", 0.8), segs=6, rings=4)
+    # The rim was dark old bamboo round an empty mouth, so from above the basket read as a dark
+    # ring lying on the ground (a torus). A light rim and a heap of grain filling the mouth make
+    # it a full basket from every side.
+    P.torus("basket_rim", (0, 0, 0.32), 0.275, 0.018, M("bamboo"), "soft", segs=14, msegs=4)
+    P.lathe("basket_grain", [(0, 0.26), (0.255, 0.27), (0.24, 0.31), (0.17, 0.36), (0.08, 0.39), (0, 0.40)], (0, 0, 0), M("jasmine", 0.8), "soft", segs=14, sharp=70)
     save("basket")
 
 

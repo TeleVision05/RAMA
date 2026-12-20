@@ -56,34 +56,10 @@ static func mat(key: String) -> Material:
 			m = cn
 		"brick":
 			m = Mats.pbr("brick_ruin", 0.48)
-		"carved_ruin":
-			var cr := (Mats.pbr("carved_stone", 0.34) as StandardMaterial3D).duplicate()
-			cr.albedo_color = Color(0.72, 0.73, 0.65)
-			m = cr
-		"stone_ruin":
-			# The ruin floor and its rubble were sharing the temple's dressed stone, so
-			# a hall abandoned for centuries was brighter and cleaner than the shrine
-			# that is still in use. Weather it: darker, greyer, no gloss.
-			var sr := (Mats.pbr("temple_stone", 0.30) as StandardMaterial3D).duplicate()
-			sr.albedo_color = Color(0.70, 0.71, 0.63)
-			m = sr
 		"brass":
 			m = Mats.brass()
 		"dirt":
 			m = Mats.pbr("dirt", 0.30)
-		"bed":
-			# Exposed rubble bedding under a ruined pavement.
-			#
-			# It started as `dirt`, whose sheet averages sRGB (91, 50, 30) - a strong red
-			# laterite. Spread over a 21 x 13 m platform in sunlight that read as a sheet
-			# of red plastic laid on the grass, and no albedo tint fixes it: a tint can
-			# only scale the channels, and this needs the red pulled DOWN relative to the
-			# other two. `rock` averages (115, 105, 85), which is the neutral grey-tan of
-			# stone dust and broken mortar, so the bed uses that instead and is only
-			# darkened enough to sit under the surviving slabs.
-			var bd := (Mats.pbr("rock", 0.42) as StandardMaterial3D).duplicate()
-			bd.albedo_color = Color(0.82, 0.80, 0.76)
-			m = bd
 		"mud":
 			m = Mats.pbr("mud_river", 0.35)
 		"hide":

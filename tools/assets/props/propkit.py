@@ -272,7 +272,9 @@ def wedge_sector(name, r_out, r_in, z0, z1, a0, a1, mat, g="solid", segs=12, c=(
         faces.append((idx(0, 0, i + 1), idx(0, 0, i), idx(1, 0, i), idx(1, 0, i + 1)))
     faces.append((idx(0, 0, 0), idx(0, 1, 0), idx(1, 1, 0), idx(1, 0, 0)))
     faces.append((idx(0, 1, segs), idx(0, 0, segs), idx(1, 0, segs), idx(1, 1, segs)))
-    return _mk(name, vs, faces, mat, g)
+    # Smooth across the arc's facets (10 degrees apart) but crisp at the caps and corners; flat
+    # shading made each facet its own bright or dark panel, which read as polished metal.
+    return _mk(name, vs, faces, mat, g, smooth=True, sharp=40)
 
 
 # ------------------------------------------------------------------ output
@@ -299,9 +301,60 @@ def auto_uv(obj):
     bm.free()
 
 
+def _drop_duplicates():
+    """Remove parts built twice in the same place (a corner post shared by two railing runs).
+
+    Two identical solids occupy the same faces exactly; the renderer shadows each with the
+    other and shows black, and the game flickers between them.
+    """
+    seen, kept = set(), []
+    for o, g, keep in _PARTS:
+        if keep or o.type != "MESH":
+            kept.append((o, g, keep))
+            continue
+        bpy.context.view_layer.update()
+        mw = o.matrix_world
+        ws = [mw @ v.co for v in o.data.vertices]
+        n = max(len(ws), 1)
+        key = (o.data.materials[0].name if o.data.materials else "", g, len(ws),
+               tuple(round(sum(w[a] for w in ws) / n, 3) for a in range(3)),
+               tuple(round(min(w[a] for w in ws), 3) for a in range(3)),
+               tuple(round(max(w[a] for w in ws), 3) for a in range(3)))
+        if key in seen:
+            bpy.data.objects.remove(o, do_unlink=True)
+            continue
+        seen.add(key)
+        kept.append((o, g, keep))
+    _PARTS[:] = kept
+
+
+def _unfight():
+    """Move every part's faces a hair in or out, a different amount per part.
+
+    Parts are built by hand and often share a plane: two slabs of one height, a tread flush
+    with a landing. Coplanar overlapping faces fight (see check_coplanar.py). Pushing each
+    part's local faces by up to 4 mm, in a golden-ratio sequence so neighbours differ, puts
+    the planes apart without changing the look. Parts marked keep are left alone.
+    """
+    amp = 0.004
+    for i, (o, g, keep) in enumerate(_PARTS):
+        if keep or o.type != "MESH" or not o.data.vertices:
+            continue
+        ds = [((i * k) % 1.0 - 0.5) * 2.0 * amp for k in (0.6180339887, 0.7548776662, 0.5698402910)]
+        co = [list(v.co) for v in o.data.vertices]
+        lo = [min(c[a] for c in co) for a in range(3)]
+        hi = [max(c[a] for c in co) for a in range(3)]
+        mid = [(lo[a] + hi[a]) / 2 for a in range(3)]
+        for v, c in zip(o.data.vertices, co):
+            v.co = Vector(tuple(c[a] + (ds[a] if c[a] > mid[a] + 1e-6 else -ds[a] if c[a] < mid[a] - 1e-6 else 0.0) for a in range(3)))
+        o.data.update()
+
+
 def finish(name, out_path):
     """Join per (group, material), parent under a root named `name`, export GLB."""
     bpy.context.view_layer.update()  # object matrices must be current before join bakes them
+    _drop_duplicates()
+    _unfight()
     groups, keepers = {}, []
     for o, g, keep in _PARTS:
         if keep:

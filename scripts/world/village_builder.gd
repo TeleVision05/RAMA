@@ -17,23 +17,38 @@ const BANYAN := Vector2(-105.0, 55.0)  # Vegetation's hero banyan: P_VILLAGE + (
 const BANYAN_CLEAR := 9.5
 ## Where Interactables stands things on the green: [x, z, radius].
 const RESERVED := [
-	[-114.0, 50.0, 2.6],
-	[-127.0, 60.0, 2.6],
-	[-117.5, 57.5, 3.2],
-	[-108.0, 38.0, 3.2],
-	[-128.0, 48.0, 2.8],
-	[-116.0, 41.0, 2.0]
+	[-114.0, 50.0, 2.6], [-127.0, 60.0, 2.6], [-117.5, 57.5, 3.2], [-108.0, 38.0, 3.2], [-128.0, 48.0, 2.8], [-116.0, 41.0, 2.0]
 ]
 
 var s: Settlement
 var _rg := RandomNumberGenerator.new()
 var _taken: Array = []  # {p: Vector2, r: float}
 var _huts: Array = []  # {p: Vector2, yaw: float}
+## Where the hermit's parnashala stands (Rama's, in the Aranya): {p, yaw}, empty until built.
+var hermitage: Dictionary = {}
 
 
 func _init(settlement: Settlement) -> void:
 	s = settlement
 	_rg.seed = Settlement.VILLAGE_SEED ^ 0x9E3779
+	_reserve_gather_spots()
+
+
+## The forest-day gather spots are fixed offsets from the hearth chosen by the story, which
+## knows nothing of the huts. Left alone, one hut stood on a spot and another spot sat at the
+## player's spawn. They are claimed first, so every building and prop keeps off them.
+## (Read through load() because StoryDirector needs the autoloads, which a bare SceneTree
+## script lacks; with them missing there is nothing to reserve.)
+func _reserve_gather_spots() -> void:
+	for d in StoryPlan.discs(s.map):
+		_taken.append({"p": d[0], "r": float(d[1])})
+	var sd: GDScript = load("res://scripts/story/story_director.gd")
+	if sd == null or not sd.can_instantiate():
+		return
+	var consts: Dictionary = sd.get_script_constant_map()
+	var at: Vector2 = consts.get("GATHER_AT", Vector2.INF)
+	for sp in consts.get("SPOTS", []):
+		_taken.append({"p": at + (sp[1] as Vector2), "r": 3.2})
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +250,7 @@ func _place_hermitage(sq: Vector2) -> void:
 		var cand: Vector2 = target + Vector2(cos(a), sin(a)) * float(k) * 0.9
 		if ok(cand, 5.2, 0.12, 0.9):
 			var pn := Arch.parnashala(2)
+			hermitage = {"p": cand, "yaw": Settlement._yaw_to(cand, sq)}
 			s._place_level(pn, cand, Settlement._yaw_to(cand, sq), 3.6, 3.6, 0.1)
 			s._vis(pn, 380.0)
 			claim(cand, 5.2)
@@ -316,7 +332,9 @@ func _place_scatter(sq: Vector2) -> void:
 	for h in _huts:
 		if lamps >= 4 or _rg.randf() > 0.6:
 			continue
-		var lq: Vector2 = h.p + Vector2(cos(h.yaw), -sin(h.yaw)) * 4.4 + Vector2(cos(h.yaw + 1.5), -sin(h.yaw + 1.5)) * _rg.randf_range(-1.0, 1.0)
+		var lq: Vector2 = (
+			h.p + Vector2(cos(h.yaw), -sin(h.yaw)) * 4.4 + Vector2(cos(h.yaw + 1.5), -sin(h.yaw + 1.5)) * _rg.randf_range(-1.0, 1.0)
+		)
 		if near_spawn(lq):
 			continue
 		lamps += 1
@@ -349,8 +367,11 @@ func _place_scatter(sq: Vector2) -> void:
 # ---------------------------------------------------------------------------
 func build_shrine() -> void:
 	var tp := Settlement.TEMPLE
-	var sh := Arch.shrine()
-	s._place_level(sh, tp, 0.0, 4.4, 4.4, 0.0, 0.6, 1.0)
+	# The chaitya: a timber and brick apsidal hall, facade to the east, inside its railing. The
+	# model's footprint runs 8.9 m behind its origin and 8.8 m in front (the stair), so the
+	# origin sits 0.3 m west of the plinth centre to keep the stair clear of the quest points.
+	var sh := Arch.chaitya()
+	s._place_level(sh, tp + Vector2(-0.3, 0.0), 0.0, 8.4, 4.5, 0.15)
 	s._vis(sh, 460.0)
 	var a: Vector3 = s._gv(Settlement.KNOLL_STAIR_A)
 	var b: Vector3 = s._gv(Settlement.KNOLL_STAIR_B)

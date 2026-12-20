@@ -112,6 +112,7 @@ var _kind := PackedInt32Array()  # species * VARIANTS + variant
 var _ljit := PackedFloat32Array()  # per-tree LOD switch multiplier
 var _canopy := PackedInt32Array()  # indices that get a billboard LOD
 var _buckets: Dictionary = {}  # bucket key -> Array[int]
+var _story_discs: Array = []  # [centre, radius] of every planned story set
 
 var _slots: Array = []  # (species*VARIANTS+variant)*LODS + lod
 var _grass_cells: Dictionary = {}
@@ -145,6 +146,7 @@ func setup(world_map: WorldMap, sky: SkySystem = null) -> void:
 	_y_lo = lo - 4.0
 	_y_hi = hi + 40.0
 
+	_story_discs = StoryPlan.discs(map)
 	_bake_scatter()
 	_build_slots()
 	_build_far_static()
@@ -329,6 +331,10 @@ func _site_ok(p: Vector2, edge: float, max_slope: float = 0.45, allow_steep: boo
 		return false
 	if p.distance_to(WorldMap.P_SHRINE) < 22.0:
 		return false
+	# the story's sets (hermitages, halls, the landing) keep their own ground clear
+	for d in _story_discs:
+		if p.distance_to(d[0]) < float(d[1]) + 3.0:
+			return false
 	return true
 
 
@@ -787,7 +793,7 @@ func _sample_grid(ox: float, oz: float) -> Array:
 	for j in range(q):
 		for i in range(q):
 			var r := j * GRASS_GRID + i
-			blocked[j * q + i] = 1 if (wet[r] | wet[r + 1] | wet[r + GRASS_GRID] | wet[r + GRASS_GRID + 1]) != 0 else 0
+			blocked[j * q + i] = (1 if (wet[r] | wet[r + 1] | wet[r + GRASS_GRID] | wet[r + GRASS_GRID + 1]) != 0 else 0)
 	return [ag, kg, blocked, gb, fg]
 
 
