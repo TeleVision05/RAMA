@@ -20,7 +20,10 @@ def build(variant):
     rg = P.rng(11 if not b else 29)
     r_wall, r_in = (2.05, 1.84) if not b else (1.85, 1.66)
     z_floor, z_top = 0.32, 2.30
-    plaster = "lime" if not b else "ochre"
+    # Warm clay plaster. It was pale lime, which under the roof's eave shadow and the cool sky
+    # ambient read as blue-grey metal, with a hard edge at every wall chunk.
+    plaster = "ochre"
+    plaster_v = 1.35 if not b else 1.0
     # --- plinth: a battered mud drum, wider than the wall so rain runs off it
     P.lathe("plinth", [(0, 0), (r_wall + 0.62, 0), (r_wall + 0.55, 0.20), (r_wall + 0.42, z_floor), (0, z_floor)],
             (0, 0, 0), M("mud", 0.9), "solid", segs=32, sharp=60)
@@ -35,8 +38,8 @@ def build(variant):
             b0 = a0 + (a1 - a0) * k / n_arc
             b1 = a0 + (a1 - a0) * (k + 1) / n_arc
             P.wedge_sector("wall_low", r_wall + 0.02, r_in, z_floor, 0.90, b0, b1, M("mud_dark", 0.95), f"solid_wall{k}", segs=5)
-            P.wedge_sector("wall_up", r_wall, r_in, 0.90, z_top, b0, b1, M(plaster), f"solid_wall{k}", segs=5)
-    P.wedge_sector("lintel_wall", r_wall, r_in, 2.06, z_top, DOOR_A - half - 0.02, DOOR_A + half + 0.02, M(plaster), "solid", segs=6)
+            P.wedge_sector("wall_up", r_wall, r_in, 0.90, z_top, b0, b1, M(plaster, plaster_v), f"solid_wall{k}", segs=5)
+    P.wedge_sector("lintel_wall", r_wall, r_in, 2.06, z_top, DOOR_A - half - 0.02, DOOR_A + half + 0.02, M(plaster, plaster_v), "solid", segs=6)
     # jambs: wattle-and-daub reveals so the opening is not a knife edge
     for sgn in (-1, 1):
         a = DOOR_A + sgn * half

@@ -272,7 +272,9 @@ def wedge_sector(name, r_out, r_in, z0, z1, a0, a1, mat, g="solid", segs=12, c=(
         faces.append((idx(0, 0, i + 1), idx(0, 0, i), idx(1, 0, i), idx(1, 0, i + 1)))
     faces.append((idx(0, 0, 0), idx(0, 1, 0), idx(1, 1, 0), idx(1, 0, 0)))
     faces.append((idx(0, 1, segs), idx(0, 0, segs), idx(1, 0, segs), idx(1, 1, segs)))
-    return _mk(name, vs, faces, mat, g)
+    # Smooth across the arc's facets (10 degrees apart) but crisp at the caps and corners; flat
+    # shading made each facet its own bright or dark panel, which read as polished metal.
+    return _mk(name, vs, faces, mat, g, smooth=True, sharp=40)
 
 
 # ------------------------------------------------------------------ output

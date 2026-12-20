@@ -6,6 +6,7 @@ rock_shelter     a rock overhang with a ledge platform, for Rishyamukha (natural
 paduka_altar     a low brick altar with steps, where the sandals can stand
 swept_yard       a disc of swept earth with raking rings, the floor of a hermitage yard
 kusha_seat       a woven seat of kusha grass on a deer skin
+ashoka_tree      a saraca: short bole, dark dome of leaf, orange-red flower heads
 
 blender -b -P make_story_props.py -- <out_dir>
 """
@@ -146,7 +147,26 @@ def kusha_seat():
     save("kusha_seat")
 
 
+def ashoka_tree():
+    """Saraca: a short bole under a dense dark dome of foliage, studded with orange-red flower heads."""
+    P.reset()
+    rg = P.rng(55)
+    P.lathe("bole", [(0, -0.2), (0.34, -0.2), (0.28, 0.6), (0.24, 1.6), (0.28, 2.3), (0.0, 2.4)], (0, 0, 0), M("bark", 0.95), "soft", segs=10, sharp=70)
+    for i in range(14):
+        a = i * 2.4
+        r = 0.4 + 1.3 * ((i * 7) % 5) / 4
+        z = 2.7 + 1.5 * (1 - r / 2.0) + 0.3 * rg.random()
+        P.sphere("crown", (r * math.cos(a), r * math.sin(a), z), (1.0, 1.0, 0.7), M("leaf_green", 0.55 + 0.25 * rg.random()), segs=9, rings=6)
+    for i in range(26):
+        a = rg.uniform(0, math.tau)
+        r = rg.uniform(0.3, 2.0)
+        z = 2.9 + 1.4 * (1 - r / 2.2) + rg.uniform(-0.2, 0.3)
+        P.sphere("blossom", (r * math.cos(a) * 0.9, r * math.sin(a) * 0.9, z), (0.17, 0.17, 0.13), M("cloth_saffron" if i % 3 else "marigold", 0.95), segs=6, rings=4)
+    save("ashoka_tree")
+
+
 open_pavilion()
+ashoka_tree()
 garland_post()
 rock_shelter()
 paduka_altar()
