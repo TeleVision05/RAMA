@@ -39,6 +39,10 @@ var loading: LoadingScreen
 var _renderer_message: String = ""
 var _spawn: Vector3 = Vector3.ZERO
 var _booted: bool = false
+## The hour seen last frame, to notice midnight; -1 until the first frame after a boot or load.
+var _last_hour: float = -1.0
+## Counts deaths, so a respawn timer can tell whether its death is still the current one.
+var _deaths: int = 0
 
 
 func _ready() -> void:
@@ -308,6 +312,7 @@ func _process(_delta: float) -> void:
 	if not _booted:
 		return
 	GameState.time_of_day = world.sky.time_of_day
+	_count_midnight(world.sky.time_of_day)
 	# The HUD owns the quick-save keys whenever there is one: it consumes the event
 	# and calls straight back into `save_game`. Polling them here as well wrote the
 	# slot twice per press and raised two toasts for one save.
@@ -331,6 +336,14 @@ func _process(_delta: float) -> void:
 			n.update_focus(p)
 	if solids:
 		solids.update_focus(p)
+
+
+## The in-game day goes up when the clock passes midnight, whether it was played through
+## or skipped with the time key. A step back of more than half a day is midnight.
+func _count_midnight(hour: float) -> void:
+	if _last_hour >= 0.0 and _last_hour - hour > 12.0:
+		GameState.day += 1
+	_last_hour = hour
 
 
 func _on_phase(phase: String) -> void:
@@ -399,11 +412,19 @@ func apply_state() -> void:
 	player.facing_yaw = GameState.player_yaw
 	player.rotation.y = GameState.player_yaw
 	if player.is_dead():
+		# A load from the death screen: wake where the save was, in the health it was saved
+		# with (revive_at gives 60%, which is for waking at a shrine).
+		var h := GameState.health
+		var st := GameState.stamina
 		player.revive_at(p)
+		if h > 0.0:
+			GameState.health = h
+			GameState.stamina = st
 	if cam:
 		cam.yaw = GameState.player_yaw
 		cam.setup(player, world)
 	world.sky.set_time(GameState.time_of_day)
+	_last_hour = world.sky.time_of_day  # a load or a new game is not a midnight
 	world.terrain.update_focus(p, true)
 	for n in [vegetation, vfx, wildlife, water, enemies, npcs]:
 		if n and n.has_method("update_focus"):
@@ -423,7 +444,13 @@ func new_game() -> void:
 
 ## Death: fade, then wake at the last shrine or at the village.
 func _on_player_died() -> void:
+	_deaths += 1
+	var this_death := _deaths
 	await get_tree().create_timer(3.2).timeout
+	# A load from the death screen has already revived the player where the save was; this
+	# death is over, and waking at the shrine now would undo it.
+	if this_death != _deaths or not player.is_dead():
+		return
 	# Shrines store the respawn point; a loaded save round-trips it through JSON as an
 	# array, so accept either form.
 	var stored: Variant = GameState.get_flag("respawn_point", _spawn)
