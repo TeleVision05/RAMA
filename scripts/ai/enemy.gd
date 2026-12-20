@@ -71,7 +71,6 @@ var beast: BeastRig = null
 var weapon: Node3D = null
 
 var _rng := RandomNumberGenerator.new()
-var _string: Node3D = null
 var _built: bool = false
 var _shadows_on: bool = true
 var _mesh_count: int = 0
@@ -145,6 +144,8 @@ var _atk_cd: float = 0.0
 var _leap_cd: float = 0.0
 var _swing: float = 0.0
 var _aim_w: float = 0.0
+## How long the wind-up that is playing lasts: the cast clip is timed to land on its end.
+var _wind_d: float = 0.5
 var _aim_dir: Vector3 = Vector3.FORWARD
 var _pounce: float = 0.0
 var _maw: float = 0.0
@@ -229,7 +230,6 @@ func build_visual() -> void:
 	rig = parts.get("rig", null)
 	beast = parts.get("beast", null)
 	weapon = parts.get("weapon", null)
-	_string = parts.get("string", null)
 	var gf := func(x: float, z: float) -> float: return map.height_at(x, z)
 	if rig:
 		rig.ground_fn = gf
@@ -237,16 +237,12 @@ func build_visual() -> void:
 	if beast:
 		beast.ground_fn = gf
 		beast.footstep.connect(_on_own_footstep)
-	# Merge the meshes that share a joint and a material. Twenty-five rakshasas at
-	# forty draw calls each is a thousand instances in the colour pass and another
-	# thousand in every shadow split; after this it is roughly half that, and every
-	# rakshasa of a kind shares the same merged resources.
+	# The tiger's meshes are merged per joint and material; cast bodies are skinned.
 	var vr := visual_root()
-	if vr != null:
-		var counts := RigOptimiser.flatten(vr, EnemyTypes.NAMES[kind])
-		if _string != null and not is_instance_valid(_string):
-			_string = null
-		_mesh_count = counts.y
+	if vr != null and beast != null:
+		_mesh_count = RigOptimiser.flatten(vr, EnemyTypes.NAMES[kind]).y
+	elif vr != null:
+		_mesh_count = vr.find_children("*", "MeshInstance3D", true, false).size()
 	if not _alive:
 		if rig:
 			rig.dead_amount = 1.0
@@ -285,6 +281,9 @@ func set_focus_distance(d: float, shadow_rank: int = 0) -> void:
 		if want_shadow != _shadows_on:
 			_shadows_on = want_shadow
 			_set_shadows(vr, want_shadow)
+		# Past the near field a cast body is posed by hand a few times a second.
+		if rig != null:
+			rig.set_pose_manual(d > 12.0)
 
 
 func _set_shadows(n: Node, on: bool) -> void:
@@ -378,15 +377,9 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if _focus_d > ANIM_DIST:
 		return
-	# Distance decides the pose rate, and it has its own counter. Sharing `_slow_n`
-	# with `_physics_process` meant the pose's "every other frame" was really "every
-	# other *event*, whichever loop got there first", so the cadence changed with the
-	# machine's frame rate rather than with the thing it is supposed to depend on.
-	#
-	# Two-bone IK on four limbs, plus the transform write for every joint it moves, is
-	# the whole of the posing cost. Close enough to read a wind-up: every frame. In
-	# the middle of a fight: every other. At the back: every third. Twenty metres out
-	# a body posed at 20 Hz is indistinguishable from one posed at 60.
+	# Distance decides the pose rate, with its own counter (sharing `_slow_n` with
+	# `_physics_process` made the cadence depend on the frame rate). Close enough to read
+	# a wind-up: every frame; mid-fight: every other; at the back: every third.
 	if _focus_d > 12.0:
 		_pose_n += 1
 		var pp: int = 2 if _focus_d < 30.0 else 3
@@ -798,6 +791,8 @@ func _phase_enter() -> void:
 	_atk_hit = false
 	if ph.has("sfx"):
 		AudioDirector.play_3d(String(ph.sfx), global_position + Vector3(0, float(def.eye_h), 0), float(ph.get("sfx_db", -4.0)))
+	if String(ph.p) == "wind":
+		_wind_d = float(ph.d)
 	match String(ph.p):
 		"shoot":
 			_fire_arrow(float(ph.get("dmg", 10.0)))
@@ -817,9 +812,7 @@ func _st_attack(dt: float) -> void:
 
 	match String(ph.p):
 		"wind":
-			# ProcRig's melee arc and its bow-draw pose both claim the right arm, and
-			# the melee layer wins. An archer must drive ONLY the aim layer or it
-			# raises its bow overhead like a club.
+			# An archer drives only the aim layer, never the melee swing.
 			_swing = 0.0 if kind == EnemyTypes.Kind.ARCHER else 0.30 * t
 			# Negative is the gather; the spring flips it positive on the leap.
 			_pounce = -t if kind == EnemyTypes.Kind.BEAST else 0.0
@@ -918,7 +911,8 @@ func _fire_arrow(dmg: float) -> void:
 		return
 	var origin := global_position + Vector3(0, float(def.eye_h) * 0.95, 0)
 	if rig != null:
-		origin = (rig.hand_attach["L"] as Node3D).global_position + Vector3(0, 0.04, 0)
+		origin = (rig.hand_attach["L"] as Node3D).global_position
+		rig.release_bow()
 	var dir := _shot_direction(p)
 	var parent: Node = get_parent()
 	if parent == null:
@@ -1340,13 +1334,13 @@ func _animate(dt: float) -> void:
 					"air_time": _air_t,
 					"dodge": 0.0,
 					"crouch": 0.0,
+					"windup": _wind_d,
+					"draw_time": _wind_d,
 				}
 			)
 		)
-		if _string != null:
-			var pull: float = _aim_w
-			_string.position.z = 0.14 - pull * 0.19
-			_string.scale = Vector3(1.0, 1.0, 1.0 + pull * 0.4)
+		if kind == EnemyTypes.Kind.ARCHER and weapon != null:
+			CastGear.pose_bow(rig, weapon, _aim_w, _aim_w)
 	elif beast != null:
 		beast.look_target = _look_target
 		beast.look_weight = _look_w
@@ -1516,7 +1510,10 @@ func _tick_dead(dt: float) -> void:
 		_write_pos(pos)
 	if _focus_d >= ANIM_DIST:
 		if rig != null:
-			rig.dead_amount = 1.0
+			if rig.dead_amount < 1.0:
+				# No-one is watching: settle the body in its last frame at once.
+				rig.dead_amount = 1.0
+				rig.animate(0.0, {"speed": 0.0, "on_floor": true})
 		if beast != null:
 			beast.dead_amount = 1.0
 	if _dead_t > DESPAWN_DELAY:

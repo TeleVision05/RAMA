@@ -98,6 +98,7 @@ SUITES = [
     Suite("meshkit", "tests/mesh_kit_golden_test.gd", "headless", 120, fast=True),
     # Villagers lose shadows, animation rate and then their draw with distance.
     Suite("npclod", "res://scenes/npc_lod_test.tscn", "headless", 120, fast=True),
+    Suite("cast", "res://scenes/cast_test.tscn", "headless", 300),
     # A damaged save, a cut-off world cache and an unsupported renderer all end safely;
     # the loading screen's progress only moves forward.
     Suite("failsafe", "res://scenes/failsafe_test.tscn", "headless", 300),

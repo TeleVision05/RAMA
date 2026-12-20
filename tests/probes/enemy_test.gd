@@ -246,16 +246,18 @@ func _test_grounding_and_look(p: Player) -> void:
 		if e.kind == EnemyTypes.Kind.BEAST and e.beast == null:
 			fails.append("the beast was built from the humanoid rig")
 		if e.kind != EnemyTypes.Kind.BEAST and e.rig == null:
-			fails.append("%s was not built from ProcRig" % e.display_name())
-		# The amber eye. `_tune_rakshasa` finds ProcRig's eye materials by colour, and
-		# when ProcRig retuned its eyes that lookup silently stopped matching anything
-		# for a whole art pass — every rakshasa shipped with a dead black eye and
-		# nobody could tell from a state assertion. Count the emissive materials.
+			fails.append("%s was not built from a cast rig" % e.display_name())
+		# The body is a cast model sized to its capsule: a rakshasa that stands taller or
+		# shorter than the volume that takes its hits is a bug the player can see.
 		if e.kind != EnemyTypes.Kind.BEAST:
-			var glow := _count_emissive(e.visual_root())
-			print("[eyes]  %-18s %d self-lit materials on the body" % [e.display_name(), glow])
-			if glow < 1:
-				fails.append("%s has no self-lit eyes; _tune_rakshasa matched nothing" % e.display_name())
+			var model: HumanoidModel = e.rig.humanoid_model
+			var cap_h: float = (e.get_child(0).shape as CapsuleShape3D).height
+			var body_h: float = CastRig.body_height(String(e.rig.cfg.get("model", ""))) * float(e.rig.cfg.get("cast_scale", 1.0))
+			print("[cast]  %-18s %s %.2f m tall, capsule %.2f m" % [e.display_name(), e.rig.cfg.get("model", "?"), body_h, cap_h])
+			if model == null:
+				fails.append("%s has no cast model" % e.display_name())
+			if absf(body_h - cap_h) > 0.05:
+				fails.append("%s: the body is %.2f m but the capsule %.2f m" % [e.display_name(), body_h, cap_h])
 	# They are idling/patrolling, not frozen: the pose must be moving.
 	var before: Array = []
 	for e in made:

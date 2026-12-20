@@ -61,6 +61,8 @@ func _animate_face(delta: float) -> void:
 
 ## World position between the eyes — where a gaze is measured from.
 func eye_centre() -> Vector3:
+	if _cast != null:
+		return _cast.eye_centre()
 	if eye.has("L") and eye.has("R"):
 		return ((eye["L"] as Node3D).global_position + (eye["R"] as Node3D).global_position) * 0.5
 	return head.global_position if head != null else global_position
