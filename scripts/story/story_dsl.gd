@@ -128,6 +128,9 @@ static func merge_trees(parts: Array) -> Dictionary:
 			var dst: Dictionary = out[tid]
 			if String(dst["speaker"]) == "":
 				dst["speaker"] = t.get("speaker", "")
+			# A scene's place caption rides along with its tree.
+			if t.has("place") and not dst.has("place"):
+				dst["place"] = t["place"]
 			dst["entries"] = (t.get("entries", []) as Array) + (dst["entries"] as Array)
 			for nid in t.get("nodes", {}):
 				if (dst["nodes"] as Dictionary).has(nid):

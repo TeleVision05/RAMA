@@ -194,6 +194,7 @@ func to_dict() -> Dictionary:
 		"max_prana": max_prana,
 		"active_astra": active_astra,
 		"arrows": arrows,
+		"max_arrows": max_arrows,
 		"pos": [player_position.x, player_position.y, player_position.z],
 		"yaw": player_yaw,
 		"time_of_day": time_of_day,
@@ -221,6 +222,7 @@ func from_dict(d: Dictionary) -> bool:
 	max_prana = float(d.get("max_prana", MAX_PRANA))
 	active_astra = int(d.get("active_astra", 0))
 	arrows = int(d.get("arrows", 24))
+	max_arrows = clampi(int(d["max_arrows"]), 1, 999) if d.has("max_arrows") else StoryRules.recovered_max_arrows(d)
 	var p: Array = d.get("pos", [0, 0, 0])
 	player_position = Vector3(p[0], p[1], p[2])
 	player_yaw = float(d.get("yaw", 0.0))
@@ -318,6 +320,7 @@ func reset() -> void:
 	max_prana = MAX_PRANA
 	active_astra = 0
 	arrows = 24
+	max_arrows = 40
 	inventory = {}
 	quests = {}
 	discovered = {}

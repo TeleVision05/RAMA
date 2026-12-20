@@ -23,6 +23,7 @@ func _run() -> void:
 	game.world.sky.set_time(19.75)
 	GameState.health = 42.0
 	GameState.arrows = 7
+	GameState.max_arrows = 65
 	GameState.add_item("temple_bell", 1)
 	GameState.discover("shrine", "The Forgotten Shrine")
 	GameState.set_flag("bell_returned", true)
@@ -61,6 +62,8 @@ func _run() -> void:
 		fails.append("health not restored (%.2f)" % GameState.health)
 	if GameState.arrows != 7:
 		fails.append("arrows not restored")
+	if GameState.max_arrows != 65:
+		fails.append("quiver size not restored")
 	if GameState.item_count("temple_bell") != 1:
 		fails.append("inventory not restored")
 	if not GameState.discovered.has("shrine"):

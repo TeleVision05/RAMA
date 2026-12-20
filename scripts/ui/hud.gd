@@ -483,6 +483,8 @@ func _unhandled_input(e: InputEvent) -> void:
 ## that. Writing GameState straight to disk saves whatever it last happened to hold,
 ## which is a save from wherever the player was when some other system last touched it.
 func quick_save() -> void:
+	if _conversation_blocks("saving"):
+		return
 	var ok: bool
 	if game != null and is_instance_valid(game) and game.has_method("save_game"):
 		ok = bool(game.call("save_game", QUICK_SLOT))
@@ -498,6 +500,8 @@ func quick_save() -> void:
 ## into GameState, or Rama stays exactly where he was standing with someone else's
 ## inventory.
 func quick_load() -> void:
+	if _conversation_blocks("loading"):
+		return
 	if not GameState.has_slot(QUICK_SLOT):
 		notes.push("Nothing to load", "Slot %d is empty." % (QUICK_SLOT + 1), "warn")
 		return
@@ -507,6 +511,15 @@ func quick_load() -> void:
 		return
 	if not GameState.load_from_slot(QUICK_SLOT):
 		notes.push("Could not load", GameState.last_load_message, "warn")
+
+
+## F5 and F9 work while a conversation is open, and half a scene must not be saved or
+## replaced. Say so in plain words instead of doing it.
+func _conversation_blocks(what: String) -> bool:
+	if game == null or not is_instance_valid(game) or not game.has_method("conversation_open") or not bool(game.call("conversation_open")):
+		return false
+	notes.push("Finish the conversation first", "Finish the conversation before %s." % what, "info")
+	return true
 
 
 func _toggle(panel: Control) -> void:

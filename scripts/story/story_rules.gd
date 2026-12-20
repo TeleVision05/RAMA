@@ -12,19 +12,22 @@ extends RefCounted
 ##     live:<quest>:<objective>   the step can take progress right now (quest active, steps
 ##                                before it done, itself not done)
 ##     done:<quest>:<objective>   the step is finished
+##     count:<flag><op><n>        a numeric flag (done_<quest> counts finished runs)
+##     newday:<key>               true unless `markday:<key>` has run on this in-game day
 ##
 ## ACTIONS
 ##     virtue:<name>:<+n|-n>      bond:<who>:<+n|-n>
 ##     choice:<choice_id>:<option_id>      record a choice (the first answer stands)
 ##     grantha:<entry_id>         open a codex entry
 ##     boon:<stat>:<n>            stat is max_health, max_stamina or max_arrows
+##     markday:<key>              remember that today's <key> has happened (see newday)
 ##
 ## Every form has a `problem_with_*` twin that names what is wrong and returns "" when
 ## the string is fine. The story test walks all dialogue data through those, so a
 ## misspelt virtue is a failing test rather than a silent no-op in someone's playthrough.
 
-const CONDITION_HEADS: Array = ["virtue", "bond", "chose", "live", "done"]
-const ACTION_HEADS: Array = ["virtue", "bond", "choice", "grantha", "boon"]
+const CONDITION_HEADS: Array = ["virtue", "bond", "chose", "live", "done", "count", "newday"]
+const ACTION_HEADS: Array = ["virtue", "bond", "choice", "grantha", "boon", "markday"]
 const BOON_STATS: Array = ["max_health", "max_stamina", "max_arrows"]
 const OPS: Array = [">=", "<=", ">", "<"]
 
@@ -79,6 +82,11 @@ static func check(s: String) -> bool:
 			return p.size() > 2 and objective_live(p[1], p[2])
 		"done":
 			return p.size() > 2 and objective_done(p[1], p[2])
+		"count":
+			var k := _split_compare(p[1]) if p.size() > 1 else []
+			return k.size() == 3 and String(k[2]).is_valid_int() and _compare(int(GameState.get_flag(k[0], 0)), k[1], int(k[2]))
+		"newday":
+			return p.size() > 1 and int(GameState.get_flag("day_" + p[1], 0)) != GameState.day
 	return false
 
 
@@ -121,6 +129,11 @@ static func problem_with_condition(s: String) -> String:
 		return "not a story condition: " + s
 	if p[0] == "chose":
 		return "" if p.size() == 3 and p[1] != "" and p[2] != "" else "chose needs <choice>:<option>: " + s
+	if p[0] == "newday":
+		return "" if p.size() == 2 and p[1] != "" else "newday needs <key>: " + s
+	if p[0] == "count":
+		var k := _split_compare(p[1])
+		return "" if p.size() == 2 and k.size() == 3 and String(k[2]).is_valid_int() else "count needs <flag><op><n>: " + s
 	if p[0] == "live" or p[0] == "done":
 		if p.size() != 3 or not QuestData.has(p[1]) or QuestData.objective_def(p[1], p[2]) == null:
 			return "%s needs an existing <quest>:<objective>: %s" % [p[0], s]
@@ -174,6 +187,9 @@ static func act(s: String) -> void:
 		"boon":
 			if p.size() > 2:
 				_boon(p[1], int(p[2]))
+		"markday":
+			if p.size() > 1:
+				GameState.set_flag("day_" + p[1], GameState.day)
 
 
 static func _boon(stat: String, n: int) -> void:
@@ -193,6 +209,32 @@ static func _boon(stat: String, n: int) -> void:
 	EventBus.player_stat_changed.emit(GameState.health, GameState.max_health, GameState.stamina, GameState.max_stamina)
 
 
+## The quiver's size for a save that predates `max_arrows`. A save older than the story
+## (version 3 or earlier) never had a boon, so it is the base 40. A version 4 save made
+## before the field was kept says which boons it was given: the weapons Vishvamitra
+## recalls (Grantha "astras"), the quivers of Agastya (flag), and Agastya's trial.
+const BASE_ARROWS := 40
+
+
+static func recovered_max_arrows(d: Dictionary) -> int:
+	if int(d.get("version", 0)) < 4:
+		return BASE_ARROWS
+	var n := BASE_ARROWS
+	var story_block: Variant = d.get("story", {})
+	var entries: Variant = story_block.get("grantha", []) if story_block is Dictionary else []
+	if entries is Array and (entries as Array).has("astras"):
+		n += 10
+	var flags: Variant = d.get("flags", {})
+	if flags is Dictionary and bool((flags as Dictionary).get("akshaya_tunira", false)):
+		n += 15
+	var quests: Variant = d.get("quests", {})
+	if quests is Dictionary and (quests as Dictionary).has("q_trial_agastya"):
+		var q: Variant = (quests as Dictionary)["q_trial_agastya"]
+		if q is Dictionary and String((q as Dictionary).get("state", "")) == "complete":
+			n += 5
+	return n
+
+
 static func problem_with_action(s: String) -> String:
 	var p := s.strip_edges().split(":")
 	if p.is_empty() or not owns_action(p[0]):
@@ -210,6 +252,9 @@ static func problem_with_action(s: String) -> String:
 		"grantha":
 			if p.size() != 2 or p[1] == "":
 				return "grantha needs <entry_id>: " + s
+		"markday":
+			if p.size() != 2 or p[1] == "":
+				return "markday needs <key>: " + s
 		"boon":
 			if p.size() != 3 or not BOON_STATS.has(p[1]) or not p[2].is_valid_int():
 				return "boon needs <max_health|max_stamina|max_arrows>:<n>: " + s

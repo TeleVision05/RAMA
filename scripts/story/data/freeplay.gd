@@ -9,6 +9,9 @@ const D = preload("res://scripts/story/story_dsl.gd")
 const SAGES_AT := Vector2(-176.0, 20.0)
 const TRIAL_AT := Vector2(-284.0, 92.0)
 const HEARTH := Vector2(-120.0, 44.0)
+## A repeatable errand pays its virtue and bond rewards only for the first PAID_RUNS times
+## it is finished (counted by the `done_<quest>` flag); after that it still pays its goods.
+const PAID_RUNS := 3
 
 
 static func quests() -> Dictionary:
@@ -20,15 +23,15 @@ static func quests() -> Dictionary:
 	)
 	out["q_trial_agastya"] = _trial("Agastya's Trial", "Agastya", "agastya", "Hear Agastya's trial of the bow", "shot_a")
 	out["q_errand_jars"] = _errand(
-		"A Jar for the Road", "Ghatikara the potter wants a water jar carried to a stranger on the paddy road.", "potter",
+		"A Jar for the Road", "Ghatikara the potter wants a water jar carried to a stranger on the paddy road.", "ghatikara",
 		"Take the water jar to the roadside by the paddy fields", WorldMap.P_FIELDS, "sc_free_water", {"items": {"arrow_bundle": 1}}
 	)
 	out["q_errand_nets"] = _errand(
-		"Kevat's Fish", "Kevat the fisherman has fish to send to the crossing, where a hungry family waits.", "fisherman",
+		"Kevat's Fish", "Kevat the fisherman has fish to send to the crossing, where a hungry family waits.", "kevat",
 		"Carry Kevat's fish to the crossing", WorldMap.P_FORD, "sc_free_fish", {"items": {"healing_salve": 1}}
 	)
 	out["q_errand_boundary"] = _errand(
-		"The Boundary Stone", "Two farmers quarrel over a boundary stone, and Halin asks Rama to settle it fairly.", "farmer",
+		"The Boundary Stone", "Two farmers quarrel over a boundary stone, and Halin asks Rama to settle it fairly.", "halin",
 		"Judge the quarrel at the boundary stone", WorldMap.P_FIELDS + Vector2(24.0, 10.0), "sc_free_boundary", {"items": {"mango": 2}}
 	)
 	return out
@@ -149,13 +152,17 @@ static func _offers() -> Dictionary:
 		},
 		"sita": {
 			"entries": [
-				{"node": "fp_day_offer", "condition": ["quest:q_aranya_kanda:active", "!quest:q_forest_day:active", "!seen:fp_day_offer"]},
+				{"node": "fp_day_offer", "condition": ["!quest:q_aranya_kanda:none", "!quest:q_forest_day:active", "newday:forest_day_offer"]},
 			],
 			"nodes": {
-				"fp_day_offer": D.line(
-					"The hermitage needs fruit, roots, firewood and water. Gather what you can, and bring it here. We will eat it tonight.",
-					"", "Sita", ["quest_start:q_forest_day"]
+				"fp_day_offer": D.ask(
+					"The hermitage needs fruit, roots, firewood and water. Will you gather what you can, and bring it here? We will eat it "
+						+ "tonight.",
+					[D.opt("Gladly.", "fp_day_yes", ["quest_start:q_forest_day"]), D.opt("Not today.", "")],
+					"Sita",
+					["markday:forest_day_offer"]
 				),
+				"fp_day_yes": D.line("Then the day is ours. I will keep the fire.", "", "Sita"),
 			},
 		},
 	}
@@ -164,7 +171,10 @@ static func _offers() -> Dictionary:
 static func _reports() -> Dictionary:
 	return {
 		"sita": {
-			"entries": [{"node": "fp_day_report", "condition": "live:q_forest_day:report"}],
+			"entries": [
+				{"node": "fp_day_report", "condition": ["live:q_forest_day:report", "count:done_q_forest_day<%d" % PAID_RUNS]},
+				{"node": "fp_day_report_plain", "condition": "live:q_forest_day:report"},
+			],
 			"nodes": {
 				"fp_day_report": D.line(
 					"You have remembered everything. It is a good day's work. Come and sit.",
@@ -174,6 +184,10 @@ static func _reports() -> Dictionary:
 						"take:forest_fruit:3", "take:forest_roots:2", "take:firewood:3", "take:water_jar:2", "bond:sita:+4",
 						"bond:lakshmana:+3", "virtue:karuna:+1", "quest_advance:q_forest_day:report"
 					],
+				),
+				"fp_day_report_plain": D.line(
+					"Again you have remembered everything. Come and sit.", "", "Sita",
+					["take:forest_fruit:3", "take:forest_roots:2", "take:firewood:3", "take:water_jar:2", "quest_advance:q_forest_day:report"]
 				),
 			},
 		},

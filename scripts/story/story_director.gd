@@ -56,6 +56,15 @@ func _nudge() -> void:
 	EventBus.notify.emit("The telling begins", "Sage Vishvamitra waits in the west of the village. Speak with him.", "info")
 
 
+## The world under the director was replaced (a load, a new game): forget what it had
+## queued or was about to tell, so the new one starts clean and scenes can play again.
+func state_replaced() -> void:
+	_pending = {}
+	_after = []
+	_played = {}
+	_toast_in = 0.0
+
+
 func _build_spots() -> void:
 	for i in range(SPOTS.size()):
 		var at: Vector2 = GATHER_AT + (SPOTS[i][1] as Vector2)

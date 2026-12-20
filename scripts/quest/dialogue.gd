@@ -216,7 +216,7 @@ func _walk(node_id: String) -> void:
 			choice_made.emit(node_id, pick)
 			EventBus.dialogue_choice_made.emit(current_tree, node_id, pick, String(c.get("text", "")))
 			if c.has("action"):
-				act(c["action"])
+				act(DialogueRows.pick_action(c["action"]))
 			node_id = String(c.get("next", ""))
 	_close()
 
@@ -262,6 +262,19 @@ func _close() -> void:
 func cancel() -> void:
 	if active:
 		_close()
+
+
+## Shut a conversation that is being thrown away because the world under it is about to be
+## replaced (a load, a new game). It must not count as having talked to anyone.
+func abort() -> void:
+	if active:
+		EventBus.dialogue_aborted.emit()
+		_close()
+
+
+## A scene the director plays has nobody in it; a conversation with a person has them.
+func is_directed() -> bool:
+	return active and _npc == null
 
 
 func is_active() -> bool:
@@ -312,7 +325,7 @@ func check(cond: Variant) -> bool:
 	var head := p[0]
 	match head:
 		"flag":
-			return p.size() > 1 and _truthy(GameState.get_flag(p[1], false))
+			return p.size() > 1 and DialogueRows.truthy(GameState.get_flag(p[1], false))
 		"seen":
 			if p.size() > 2:
 				return has_seen(p[1], p[2])
@@ -327,7 +340,7 @@ func check(cond: Variant) -> bool:
 				return false
 			return quest_state(p[1]) == p[2]
 		"met":
-			return p.size() > 1 and _truthy(GameState.get_flag("met_" + p[1], false))
+			return p.size() > 1 and DialogueRows.truthy(GameState.get_flag("met_" + p[1], false))
 		"night":
 			return _is_night()
 		"day":
@@ -336,19 +349,6 @@ func check(cond: Variant) -> bool:
 		return StoryRules.check(s)
 	push_warning("[dialogue] unknown condition: %s" % s)
 	return false
-
-
-static func _truthy(v: Variant) -> bool:
-	match typeof(v):
-		TYPE_NIL:
-			return false
-		TYPE_BOOL:
-			return v
-		TYPE_INT, TYPE_FLOAT:
-			return absf(float(v)) > 0.0001
-		TYPE_STRING:
-			return String(v) != "" and String(v) != "false"
-	return v != null
 
 
 func _is_night() -> bool:

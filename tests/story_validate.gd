@@ -199,10 +199,29 @@ static func _quests() -> Array:
 				out.append("quest %s/%s: scene %s never advances this step" % [qid, oo.id, oo.scene])
 			if oo.has_where and oo.where.length() > 600.0:
 				out.append("quest %s/%s: place is off the map" % [qid, oo.id])
+			if oo.has_where and oo.spawn.has("at") and oo.where.distance_to(oo.spawn["at"]) > 8.0:
+				out.append("quest %s/%s: the marker and the fight are in different places" % [qid, oo.id])
 	for qid in StoryData.CHAPTERS:
 		var n: int = QuestData.quest(String(qid)).objectives.size()
 		if n < 6 or n > 10:
 			out.append("chapter %s has %d objectives, wants 6 to 10" % [qid, n])
+	return out
+
+
+## Every talk step in every quest names an NPC that is really in the world. `npc_ids` is
+## what the running world spawned: quest_system matches notify_talk() against NPC ids, so a
+## conversation id in its place can never fire. Directed scenes use pseudo targets and are
+## skipped; they never count as talking to anyone.
+static func talk_target_problems(npc_ids: Array) -> Array:
+	var out: Array = []
+	for qid in QuestData.quest_ids():
+		var q := QuestData.quest(String(qid))
+		for o in q.objectives:
+			var oo: Quest.Objective = o
+			if oo.kind_name() != "talk_to" or oo.scene != "":
+				continue
+			if not npc_ids.has(oo.target):
+				out.append("quest %s/%s: no NPC with id %s exists to talk to" % [qid, oo.id, oo.target])
 	return out
 
 
