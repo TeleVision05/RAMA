@@ -3,6 +3,13 @@ extends Node3D
 ## A ballistic arrow. Moves by swept raycast rather than by physics body so it cannot
 ## tunnel through a thin target at 74 m/s, and so the hit point is exact.
 
+const TIP := 0.505  # metres from the arrow's origin to its point, along -Z
+const EMBED := 0.105  # how far the point goes into what it hits
+const PICKUP_RADIUS := 1.3
+const PICKUP_DELAY := 0.5  # so a point-blank shot is seen to land first
+const LIE_TIME := 180.0  # how long the player's arrows wait to be picked up
+const MAX_LYING := 40
+
 var velocity: Vector3 = Vector3.ZERO
 var damage: float = 20.0
 var charge: float = 1.0
@@ -13,7 +20,10 @@ var world: WorldRoot = null
 var gravity: float = 13.0
 var life: float = 12.0
 var stuck: bool = false
+var recoverable: bool = false  # one of the player's: it can go back in the quiver
 var _stuck_t: float = 0.0
+var _anchor: Node3D = null  # the enemy it is stuck in, if any
+var _anchor_xf: Transform3D
 var _trail: Node3D
 var _chakra_a: Node3D = null
 var _chakra_b: Node3D = null
@@ -28,16 +38,18 @@ static func spawn(
 	a.charge = chg
 	a.shooter = shooter_n
 	a.astra_kind = astra
+	a.recoverable = shooter_n != null and shooter_n.is_in_group("player")
 	parent.add_child(a)
 	a.global_position = origin
-	if vel.length_squared() > 0.001:
-		a.look_at(origin + vel, Vector3.UP)
+	a._point_along(vel)
 	a._build()
 	return a
 
 
 func _build() -> void:
 	add_to_group("arrow")
+	process_physics_priority = 10  # follow an enemy after it has moved
+	EventBus.game_loaded.connect(_on_game_loaded)
 	var vis := Weapons.arrow()
 	add_child(vis)
 	# Style trail and arrowhead glow based on astra_kind.
@@ -67,20 +79,37 @@ func _build() -> void:
 		gravity = 1.5
 		_add_astra_head_vfx(Color(1.0, 0.95, 0.55, 0.92), 0.16, 3.6, 8.0, true)
 
-	var tr := MeshInstance3D.new()
-	tr.mesh = MeshKit.quad(trail_w, trail_len)
+	_trail = _make_trail(trail_col, trail_w, trail_len)
+	add_child(_trail)
+	AudioDirector.play_3d("arrow_flight", global_position, -14.0 if astra_kind == 0 else -8.0)
+
+
+## Two strips crossed along the arrow's own Z, so the streak always lies behind the shaft.
+## It was once a FIXED_Y billboard, which stands a card upright whatever way it flies.
+static func _make_trail(col: Color, width: float, length: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Trail"
+	root.position = Vector3(0, 0, 0.75)
 	var m := StandardMaterial3D.new()
-	m.albedo_color = trail_col
+	m.albedo_color = col
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	tr.material_override = m
-	tr.position = Vector3(0, 0, 0.75)
-	tr.rotation = Vector3(PI * 0.5, 0, 0)
-	add_child(tr)
-	_trail = tr
-	AudioDirector.play_3d("arrow_flight", global_position, -14.0 if astra_kind == 0 else -8.0)
+	for roll in [0.0, PI * 0.5]:
+		var strip := MeshInstance3D.new()
+		strip.mesh = MeshKit.quad(width, length)
+		strip.material_override = m
+		strip.basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, PI * 0.5)
+		root.add_child(strip)
+	return root
+
+
+## Point first: -Z along `dir`, including straight up and straight down.
+func _point_along(dir: Vector3) -> void:
+	if dir.length_squared() < 0.001:
+		return
+	var up := Vector3.UP if absf(dir.normalized().y) < 0.999 else Vector3.FORWARD
+	global_basis = Basis.looking_at(dir, up)
 
 
 func _add_astra_head_vfx(col: Color, radius: float, energy: float, light_range: float, rings: bool) -> void:
@@ -120,9 +149,7 @@ func _add_astra_head_vfx(col: Color, radius: float, energy: float, light_range: 
 
 func _physics_process(delta: float) -> void:
 	if stuck:
-		_stuck_t += delta
-		if _stuck_t > 14.0:
-			queue_free()
+		_rest(delta)
 		return
 	life -= delta
 	if life <= 0.0:
@@ -186,10 +213,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	global_position = to
-	if velocity.length_squared() > 0.01:
-		look_at(to + velocity, Vector3.UP)
+	_point_along(velocity)
 	if _trail:
-		_trail.scale.y = clampf(velocity.length() / 60.0, 0.3, 1.4)
+		_trail.scale.z = clampf(velocity.length() / 60.0, 0.3, 1.4)
 
 
 func _impact_enemy(e: Node, p: Vector3) -> void:
@@ -210,18 +236,18 @@ func _impact_enemy(e: Node, p: Vector3) -> void:
 			(e as CharacterBody3D).velocity += velocity.normalized() * 7.5 + Vector3.UP * 2.0
 		if pierced_ids.size() < 7:
 			return
-	queue_free()
+		queue_free()
+		return
+	_stick_in(e as Node3D, p)
 
 
-func _impact_world(p: Vector3, n: Vector3, collider: Object) -> void:
+func _impact_world(p: Vector3, _n: Vector3, collider: Object) -> void:
 	if astra_kind >= 1:
 		_spawn_astra_explosion(p)
-	stuck = true
-	velocity = Vector3.ZERO
-	global_position = p - (global_transform.basis.z * -0.10)
-	if _trail:
-		_trail.queue_free()
-		_trail = null
+	_point_along(velocity)
+	var dir := -global_basis.z
+	_come_to_rest()
+	global_position = p - dir * (TIP - EMBED)
 	var stone := false
 	if world:
 		var b := world.map.biome_at(p.x, p.z)
@@ -230,8 +256,83 @@ func _impact_world(p: Vector3, n: Vector3, collider: Object) -> void:
 		AudioDirector.play_3d("arrow_hit_wood", p, -3.0)
 	else:
 		AudioDirector.play_3d("arrow_hit_stone" if stone else "arrow_hit_wood", p, -5.0)
-	# Nudge upright a touch so it reads as embedded rather than lying on the surface.
-	rotation.x += (n.dot(Vector3.UP) - 0.5) * 0.1
+
+
+## Stop flying: drop the trail and any astra glow, and start waiting to be collected.
+func _come_to_rest() -> void:
+	stuck = true
+	velocity = Vector3.ZERO
+	for c in get_children():
+		if c.name != "Arrow":
+			c.queue_free()
+	_trail = null
+	_chakra_a = null
+	_chakra_b = null
+	if recoverable:
+		add_to_group("stuck_arrow")
+		var lying := get_tree().get_nodes_in_group("stuck_arrow")
+		if lying.size() > MAX_LYING:
+			lying[0].queue_free()
+
+
+## Lodge in an enemy's body and ride along with it. `p` is where the flight met the
+## enemy's hit capsule, which is wider than the body, so the point is drawn in to it.
+func _stick_in(e: Node3D, p: Vector3) -> void:
+	_point_along(velocity)
+	var dir := -global_basis.z
+	var base := e.global_position
+	var axis := Vector3(base.x, clampf(p.y, base.y + 0.3, base.y + 1.55), base.z)
+	_come_to_rest()
+	global_position = axis + (p - axis).limit_length(0.25) - dir * (TIP - EMBED)
+	_anchor = e
+	_anchor_xf = e.global_transform.affine_inverse() * global_transform
+
+
+func _rest(delta: float) -> void:
+	_stuck_t += delta
+	if _stuck_t > (LIE_TIME if recoverable else 14.0):
+		queue_free()
+		return
+	if _anchor != null:
+		# A dead enemy leaves the "enemy" group and its body slumps and later sinks, so
+		# the arrow falls beside it where it can still be picked up.
+		if is_instance_valid(_anchor) and _anchor.is_in_group("enemy"):
+			global_transform = _anchor.global_transform * _anchor_xf
+			return
+		_anchor = null
+		_fall_to_ground()
+	_try_collect()
+
+
+func _fall_to_ground() -> void:
+	var from := global_position + Vector3.UP * 0.5
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 40.0, 1 | 8)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		global_position = (hit.position as Vector3) + Vector3.UP * 0.03
+	var flat := Vector3(-global_basis.z.x, 0.0, -global_basis.z.z)
+	_point_along(flat if flat.length_squared() > 0.001 else Vector3.FORWARD)
+
+
+## Walking over one of your own arrows puts it back in the quiver, if there is room.
+func _try_collect() -> void:
+	if not recoverable or _stuck_t < PICKUP_DELAY or GameState.arrows >= GameState.max_arrows:
+		return
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null or (p.has_method("is_dead") and p.is_dead()):
+		return
+	var off := global_position - p.global_position
+	if Vector2(off.x, off.z).length() > PICKUP_RADIUS or off.y < -0.8 or off.y > 2.6:
+		return
+	GameState.arrows += 1
+	AudioDirector.play_2d("ui_click", -6.0)
+	EventBus.notify.emit("Arrow recovered", "It is back in your quiver.", "info")
+	recoverable = false
+	queue_free()
+
+
+func _on_game_loaded(_slot: int) -> void:
+	queue_free()  # the save's quiver count already says how many arrows there are
 
 
 func _spawn_astra_explosion(pos: Vector3) -> void:

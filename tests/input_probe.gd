@@ -19,6 +19,7 @@ const KEY_CHECKS := {
 	"swap_weapon": KEY_Q,
 	"journal": KEY_J,
 	"inventory": KEY_I,
+	"map": KEY_M,
 	"pause": KEY_ESCAPE,
 	"quick_save": KEY_F5,
 	"quick_load": KEY_F6,

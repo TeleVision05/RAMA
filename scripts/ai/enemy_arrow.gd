@@ -28,8 +28,7 @@ static func shoot(parent: Node, origin: Vector3, vel: Vector3, archer: Node, dmg
 	a.world = w
 	parent.add_child(a)
 	a.global_position = origin
-	if vel.length_squared() > 0.001:
-		a.look_at(origin + vel, Vector3.UP)
+	a._point_along(vel)
 	a._build()
 	return a
 
@@ -68,10 +67,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	global_position = to
-	if velocity.length_squared() > 0.01:
-		look_at(to + velocity, Vector3.UP)
+	_point_along(velocity)
 	if _trail:
-		_trail.scale.y = clampf(velocity.length() / 60.0, 0.3, 1.4)
+		_trail.scale.z = clampf(velocity.length() / 60.0, 0.3, 1.4)
 
 
 func _hit_player(pl: Node3D, p: Vector3) -> void:

@@ -630,7 +630,7 @@ func _rebuild_near(focus: Vector3) -> void:
 ## The billboard layer is built ONCE and never rebuilt.
 ##
 ## It used to be re-filled every FAR_REBUILD_MOVE metres, which cost a measured 6.8 ms
-## mean / 9.7 ms peak per rebuild — and bought nothing. LOD_FAR_END is 520 m against a
+## mean / 9.7 ms peak per rebuild — and bought nothing. LOD_FAR_END was 520 m against a
 ## 768 m map, so the radius test was already keeping 3973 of 4252 trees; the rebuild was
 ## re-uploading essentially the whole set to move a boundary that hardly moved. Every
 ## canopy tree now goes in permanently. The near billboards discard every pixel (the

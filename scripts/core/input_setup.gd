@@ -24,6 +24,7 @@ const BINDINGS := {
 	"swap_weapon": {"keys": [KEY_Q], "pad": [JOY_BUTTON_LEFT_SHOULDER]},
 	"journal": {"keys": [KEY_J], "pad": [JOY_BUTTON_BACK]},
 	"inventory": {"keys": [KEY_I, KEY_TAB]},
+	"map": {"keys": [KEY_M], "pad": [JOY_BUTTON_DPAD_UP]},
 	"pause": {"keys": [KEY_ESCAPE], "pad": [JOY_BUTTON_START]},
 	"quick_save": {"keys": [KEY_F5]},
 	"quick_load": {"keys": [KEY_F6]},
