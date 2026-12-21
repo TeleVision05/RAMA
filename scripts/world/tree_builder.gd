@@ -47,8 +47,8 @@ static var _bark_shader: Shader = null
 # the whole hillside changing shape in one frame. Both meshes share a trunk and a
 # height, so the change that is left is small.
 #
-# MID -> FAR is a real dithered cross-fade, because a billboard and a mesh differ
-# enough that a hard swap would be a visible pop.
+# MID -> FAR is a shader-driven hand-over squeezed to a few centimetres (LOD_BAND), so
+# both partners agree on which of them owns a tree and neither is left half drawn.
 # Dropped from 38 to 26 when the canopies became real 3D sprigs (2026-08-28). A FULL
 # sal went from 848 triangles to 4.4k, and 38 m put 49 of them on screen at once in
 # the hidden grove; 26 m puts 23 there. That is the trade: a FULL tree that is five
@@ -59,12 +59,12 @@ static var _bark_shader: Shader = null
 # different-looking shell of cards.
 const LOD_NEAR_END := 26.0
 const LOD_MID_END := 76.0
-const LOD_FAR_END := 520.0
-# Half-width of the MID/FAR cross-fade. Deliberately NARROW, because the width of this
-# band is how many trees are stippled at once. At 7 m it was a 14 m shell of dithering
-# trees and the treeline read as chicken wire; the spread now comes from LOD_JITTER
-# instead, which scatters the hand-over ACROSS trees rather than across pixels.
-const LOD_BAND := 3.0
+const LOD_FAR_END := 1400.0  # past the map diagonal: a fade-out inside it stipples ridges
+# Half-width of the MID/FAR cross-fade: in effect a hard swap (1 cm), on purpose. A tree inside
+# the ramp is dithered for as long as the player stands still, and reads as screen-door
+# mesh; the mesh and billboard outlines differ, so the two stipples never fill each
+# other in. LOD_JITTER is what stops a whole stand swapping in one frame.
+const LOD_BAND := 0.01
 const LOD_JITTER := 14.0  # per-tree spread on the hand-over distance, metres
 const CLUTTER_END := 78.0  # bushes and boulders simply end; they have no billboard
 

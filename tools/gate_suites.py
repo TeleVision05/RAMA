@@ -112,6 +112,8 @@ SUITES = [
     # Every character model stays person-sized in every retargeted animation clip (the walk
     # once flung a skirted villager's legs across the sky); skins the vertices on the CPU.
     Suite("retarget", "tests/humanoid_retarget_test.gd", "headless", 300),
+    # Distant trees are not left dithered into screen-door mesh (fade ramps of the LODs).
+    Suite("farfoliage", "tests/foliage_distance_test.gd", "headless", 180, fast=True),
     # Terrain builds from the baked map with its shader.
     Suite("terrain", "tests/terrain_test.gd", "headless", 300),
     # Synthetic input drives the player: walk, sprint, jump, dodge, bow, melee.
