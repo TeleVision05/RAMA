@@ -138,8 +138,15 @@ func _run() -> void:
 	var back := Vector2(p.global_position.x, p.global_position.z)
 	if back.distance_to(Vector2(there.x, there.z)) > 1.0:
 		fails.append("the pause menu's save did not capture where the player stood (came back at %s)" % back)
-	menu.queue_free()
+	# A fallen Rama cannot be saved: the slot would hold no health.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.slot_path(2)))
+	p.take_damage(100000.0)
+	if not p.is_dead():
+		fails.append("the test could not bring Rama down")
+	menu.open_as("save")
+	if game.save_game(2) or menu.use_slot(2) or GameState.has_slot(2):
+		fails.append("a save was written while Rama was down")
+	menu.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
 	GameState.save_dir = real_dir
 

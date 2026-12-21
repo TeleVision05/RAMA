@@ -361,10 +361,18 @@ func conversation_open() -> bool:
 	return dlg != null and dlg.is_active()
 
 
+## Rama is down and has not woken yet. A save taken now would hold no health.
+func player_fallen() -> bool:
+	return player != null and player.is_dead()
+
+
 ## Write the live world into GameState, then persist it.
 func save_game(slot: int) -> bool:
 	if conversation_open():
 		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before saving.", "info")
+		return false
+	if player_fallen():
+		EventBus.notify.emit("Rama has fallen", "Wait for him to wake, then save.", "info")
 		return false
 	GameState.player_position = player.global_position
 	GameState.player_yaw = player.facing_yaw
