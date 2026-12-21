@@ -92,7 +92,7 @@ Checked against it on 2026-12-21.
 | `Ctrl` or `C` | dodge roll (invulnerable through the roll) |
 | `V` / `Z` | stealth crouch (halves enemy detection range) |
 | **Right mouse (hold)** | draw the bow (*Kodanda*), hold longer for more power; with the sword out it is the parry |
-| **Right mouse (release)** / **Left mouse (while aiming)** | loose arrow or invoked *Divya Astra* |
+| **Right mouse (release)** / **Left mouse (while aiming)** | loose arrow or invoked *Divya Astra*; arrows stick where they hit, and walking over one puts it back in the quiver |
 | **Left mouse** | melee attack (3-hit *Nandaka* sword combo with golden slash arcs) |
 | `F` / Right Shoulder | **Kshatriya Parry**: a 0.38 s window to deflect a strike, restoring 22 Prana and 18 Stamina and priming a 2.0x Counter-Strike for 3.5 s (`scripts/player/player.gd`) |
 | `1` – `5` / `R` | select or cycle **Divya Astra** (`1` *Shara*, `2` *Agneyastra*, `3` *Varunastra*, `4` *Vayavyastra*, `5` *Brahmastra*) |

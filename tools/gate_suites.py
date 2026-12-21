@@ -118,6 +118,8 @@ SUITES = [
     Suite("terrain", "tests/terrain_test.gd", "headless", 300),
     # The corner minimap and the M map: where they point, what they show, open and close.
     Suite("map", "res://scenes/map_test.tscn", "headless", 300),
+    # Arrows fly point first, stick in what they hit and can be picked up again.
+    Suite("arrows", "res://scenes/arrow_test.tscn", "headless", 180),
     # Synthetic input drives the player: walk, sprint, jump, dodge, bow, melee.
     Suite("playtest", "res://scenes/playtest.tscn", "headless", 300),
     # Ambience beds load, loop and play (into a muted bus).
