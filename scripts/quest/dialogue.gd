@@ -16,6 +16,7 @@ extends Node
 ##     met:<npc_id>               you have spoken to that villager
 ##     night / day                the sky clock
 ##     any of the above prefixed with `!` inverts it
+##     virtue: / bond: / chose:   see StoryRules
 ##
 ## ACTIONS (a String, or an Array of Strings run in order)
 ##     flag:<key>=<value>         value parses as true/false/number/string
@@ -24,6 +25,13 @@ extends Node
 ##     quest_advance:<id>:<objective>[:<n>]
 ##     heal:<amount>              sound:<sfx>            event:<name>
 ##     notify:<title>|<body>
+##     virtue: / bond: / choice: / grantha: / boon:   see StoryRules
+##
+## A node may carry `route: [{condition, next}, ...]` instead of words: it is passed
+## through at once, to the first entry whose condition holds.
+##
+## A choice with `requires` is shown but disabled, tagged like [Karuna 65], until the
+## condition holds; one with `condition` is hidden until it does.
 ##
 ## A quest action prefers a live QuestSystem (a node in group `quest_system` exposing
 ## start_quest / complete_quest / advance_quest) and falls back to writing GameState
@@ -186,16 +194,16 @@ func _walk(node_id: String) -> void:
 		EventBus.dialogue_node_entered.emit(current_tree, node_id)
 		if n.has("action"):
 			act(n["action"])
+		if n.has("route"):
+			# A routing node has no words: it sends the conversation on by the world state.
+			node_id = DialogueRows.route_target(n["route"], check)
+			continue
 
 		var speaker := String(n.get("speaker", default_speaker()))
 		var text := pick_text(n.get("text", ""))
 		var vis := visible_choices(n)
 		current_choices = vis
-		var labels: Array = []
-		for c in vis:
-			labels.append(String(c.get("text", "...")))
-
-		var idx: int = await box.show_line(speaker, text, labels)
+		var idx: int = await box.show_line(speaker, text, DialogueRows.rows(vis, check))
 		if not active:
 			return
 		if vis.is_empty():
@@ -203,10 +211,12 @@ func _walk(node_id: String) -> void:
 		else:
 			var pick: int = clampi(idx, 0, vis.size() - 1)
 			var c: Dictionary = vis[pick]
+			if DialogueRows.is_locked(c, check):
+				continue
 			choice_made.emit(node_id, pick)
 			EventBus.dialogue_choice_made.emit(current_tree, node_id, pick, String(c.get("text", "")))
 			if c.has("action"):
-				act(c["action"])
+				act(DialogueRows.pick_action(c["action"]))
 			node_id = String(c.get("next", ""))
 	_close()
 
@@ -252,6 +262,19 @@ func _close() -> void:
 func cancel() -> void:
 	if active:
 		_close()
+
+
+## Shut a conversation that is being thrown away because the world under it is about to be
+## replaced (a load, a new game). It must not count as having talked to anyone.
+func abort() -> void:
+	if active:
+		EventBus.dialogue_aborted.emit()
+		_close()
+
+
+## A scene the director plays has nobody in it; a conversation with a person has them.
+func is_directed() -> bool:
+	return active and _npc == null
 
 
 func is_active() -> bool:
@@ -302,7 +325,7 @@ func check(cond: Variant) -> bool:
 	var head := p[0]
 	match head:
 		"flag":
-			return p.size() > 1 and _truthy(GameState.get_flag(p[1], false))
+			return p.size() > 1 and DialogueRows.truthy(GameState.get_flag(p[1], false))
 		"seen":
 			if p.size() > 2:
 				return has_seen(p[1], p[2])
@@ -317,26 +340,15 @@ func check(cond: Variant) -> bool:
 				return false
 			return quest_state(p[1]) == p[2]
 		"met":
-			return p.size() > 1 and _truthy(GameState.get_flag("met_" + p[1], false))
+			return p.size() > 1 and DialogueRows.truthy(GameState.get_flag("met_" + p[1], false))
 		"night":
 			return _is_night()
 		"day":
 			return not _is_night()
+	if StoryRules.owns_condition(head):
+		return StoryRules.check(s)
 	push_warning("[dialogue] unknown condition: %s" % s)
-	return true
-
-
-static func _truthy(v: Variant) -> bool:
-	match typeof(v):
-		TYPE_NIL:
-			return false
-		TYPE_BOOL:
-			return v
-		TYPE_INT, TYPE_FLOAT:
-			return absf(float(v)) > 0.0001
-		TYPE_STRING:
-			return String(v) != "" and String(v) != "false"
-	return v != null
+	return false
 
 
 func _is_night() -> bool:
@@ -421,7 +433,10 @@ func act(a: Variant) -> void:
 			var bits := body2.split("|")
 			EventBus.notify.emit(bits[0], bits[1] if bits.size() > 1 else "", "info")
 		_:
-			push_warning("[dialogue] unknown action: %s" % s)
+			if StoryRules.owns_action(p[0]):
+				StoryRules.act(s)
+			else:
+				push_warning("[dialogue] unknown action: %s" % s)
 
 
 static func _parse_value(v: String) -> Variant:

@@ -6,7 +6,7 @@ const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const MAX_PRANA := 100.0
 const SAVE_DIR := "user://saves"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 
 const ASTRA_NAMES := ["Shara", "Agneyastra", "Varunastra", "Vayavyastra", "Brahmastra"]
 const ASTRA_SUBTITLES := [
@@ -45,6 +45,7 @@ var inventory: Dictionary = {}  # id -> count
 var quests: Dictionary = {}  # id -> {state, objectives:{id: progress}}
 var discovered: Dictionary = {}  # location id -> true
 var flags: Dictionary = {}  # arbitrary world state
+var story: Dictionary = {}  # virtues, bonds, choices, grantha, marks: owned by StoryState
 var kills: int = 0
 var play_seconds: float = 0.0
 
@@ -193,6 +194,7 @@ func to_dict() -> Dictionary:
 		"max_prana": max_prana,
 		"active_astra": active_astra,
 		"arrows": arrows,
+		"max_arrows": max_arrows,
 		"pos": [player_position.x, player_position.y, player_position.z],
 		"yaw": player_yaw,
 		"time_of_day": time_of_day,
@@ -201,6 +203,7 @@ func to_dict() -> Dictionary:
 		"quests": quests,
 		"discovered": discovered,
 		"flags": flags,
+		"story": story,
 		"kills": kills,
 		"play_seconds": play_seconds,
 	}
@@ -219,6 +222,7 @@ func from_dict(d: Dictionary) -> bool:
 	max_prana = float(d.get("max_prana", MAX_PRANA))
 	active_astra = int(d.get("active_astra", 0))
 	arrows = int(d.get("arrows", 24))
+	max_arrows = clampi(int(d["max_arrows"]), 1, 999) if d.has("max_arrows") else StoryRules.recovered_max_arrows(d)
 	var p: Array = d.get("pos", [0, 0, 0])
 	player_position = Vector3(p[0], p[1], p[2])
 	player_yaw = float(d.get("yaw", 0.0))
@@ -228,6 +232,8 @@ func from_dict(d: Dictionary) -> bool:
 	quests = d.get("quests", {})
 	discovered = d.get("discovered", {})
 	flags = d.get("flags", {})
+	# Saves older than version 4 have no story block: fill in the starting values.
+	story = StoryState.migrated(d.get("story", null))
 	kills = int(d.get("kills", 0))
 	play_seconds = float(d.get("play_seconds", 0.0))
 	return true
@@ -314,10 +320,12 @@ func reset() -> void:
 	max_prana = MAX_PRANA
 	active_astra = 0
 	arrows = 24
+	max_arrows = 40
 	inventory = {}
 	quests = {}
 	discovered = {}
 	flags = {}
+	story = StoryState.fresh()
 	kills = 0
 	play_seconds = 0.0
 	time_of_day = 7.4

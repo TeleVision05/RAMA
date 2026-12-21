@@ -60,6 +60,7 @@ func setup(world_map: WorldMap) -> void:
 	EventBus.location_discovered.connect(_on_location)
 	EventBus.dialogue_started.connect(_on_dialogue_started)
 	EventBus.dialogue_ended.connect(_on_dialogue_ended)
+	EventBus.dialogue_aborted.connect(_on_dialogue_aborted)
 
 
 func bind(player: Node3D, enemies: Node) -> void:
@@ -203,6 +204,8 @@ func start_quest(qid: String) -> bool:
 	if q == null:
 		push_warning("[quest] unknown quest: " + qid)
 		return false
+	if q.repeatable and state_of(qid) == Quest.STATE_COMPLETE:
+		_reset_for_repeat(qid)
 	if state_of(qid) != Quest.STATE_NOT_STARTED:
 		return false
 	if not prereq_met(q.prerequisites):
@@ -218,6 +221,16 @@ func start_quest(qid: String) -> bool:
 	_sync_world()
 	_update_marker(true)
 	return true
+
+
+## A finished repeatable quest goes back to the start: its record is cleared and its
+## ambush may be put in the world again. The flag `done_<id>` keeps the count.
+func _reset_for_repeat(qid: String) -> void:
+	GameState.quests.erase(qid)
+	for key in _spawned.keys():
+		if String(key).begins_with(qid + "/"):
+			_spawned.erase(key)
+			_spawn_ids.erase(key)
 
 
 func advance_quest(qid: String, oid: String, amount: int = 1) -> void:
@@ -278,6 +291,8 @@ func complete_quest(qid: String) -> bool:
 	d["objectives"] = objs
 	d["state"] = Quest.STATE_COMPLETE
 	GameState.quests[qid] = d
+	if q.repeatable:
+		GameState.set_flag("done_" + qid, int(GameState.get_flag("done_" + qid, 0)) + 1)
 	# Same as `start_quest`: the interface's own card comes off this signal, and the
 	# reward's line is the second and last thing the player is told — in that order,
 	# so the cards read "Quest complete" and then what it was worth.
@@ -505,6 +520,11 @@ func _on_location(place_id: String, _display: String) -> void:
 ## one of those.
 func _on_dialogue_started(speaker: String, _node_id: String) -> void:
 	_talking_to = ""
+	# A directed scene has nobody in it. Whoever the player happens to face, or whoever
+	# shares the narrator's name, was not spoken to, so it is never credited as a talk.
+	var dlg := DialogueSystem.get_instance()
+	if dlg != null and dlg.is_directed():
+		return
 	if _player != null and _player.has_method("current_interactable"):
 		var t: Variant = _player.call("current_interactable")
 		if t is Node and is_instance_valid(t) and (t as Node).is_in_group("npc"):
@@ -516,6 +536,11 @@ func _on_dialogue_started(speaker: String, _node_id: String) -> void:
 			if String(n.get("display_name")) == speaker:
 				_talking_to = String(n.get("id"))
 				break
+
+
+## A conversation thrown away by a load or a new game earns nothing.
+func _on_dialogue_aborted() -> void:
+	_talking_to = ""
 
 
 func _on_dialogue_ended() -> void:
@@ -863,6 +888,7 @@ func load_from(_gs: Node) -> void:
 			var parts := String(k).split("/")
 			if parts.size() == 2 and objective_done(parts[0], parts[1]):
 				_spawned[String(k)] = true
+	_reconcile_chain()
 	_focus = ""
 	for qid in active_quests():
 		_reveal(String(qid))
@@ -870,6 +896,17 @@ func load_from(_gs: Node) -> void:
 		_focus = String(qid)
 	_sync_world()
 	_update_marker(true)
+
+
+## The telling opens each kanda when the one before it is finished, and that is a signal:
+## a save made before a kanda existed, or between one's end and the next one's start, has
+## no signal left to fire. So on every load (and new game) walk the chain once, and open
+## whichever kanda follows a finished one and has not been touched.
+func _reconcile_chain() -> void:
+	var chain: Array = StoryData.CHAPTERS
+	for i in range(chain.size() - 1):
+		if is_complete(String(chain[i])) and can_start(String(chain[i + 1])):
+			start_quest(String(chain[i + 1]))
 
 
 ## Put the world objects back the way the log says they should be — lit lamps, a

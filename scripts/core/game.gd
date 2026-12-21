@@ -22,6 +22,7 @@ var enemies: Node
 var npcs: Node
 var quests: Node
 var interactables: Node3D
+var story: Node3D
 var hud: CanvasLayer
 
 var quality_tier: int = Quality.Tier.HIGH
@@ -38,6 +39,10 @@ var loading: LoadingScreen
 var _renderer_message: String = ""
 var _spawn: Vector3 = Vector3.ZERO
 var _booted: bool = false
+## The hour seen last frame, to notice midnight; -1 until the first frame after a boot or load.
+var _last_hour: float = -1.0
+## Counts deaths, so a respawn timer can tell whether its death is still the current one.
+var _deaths: int = 0
 
 
 func _ready() -> void:
@@ -196,7 +201,8 @@ func _spawn_content() -> void:
 	npcs = _try_make("NPCDirector")
 	quests = _try_make("QuestSystem")
 	interactables = _try_make("Interactables")
-	for n in [water, vegetation, settlement, vfx, wildlife, enemies, npcs, quests, interactables]:
+	story = _try_make("StoryDirector")
+	for n in [water, vegetation, settlement, vfx, wildlife, enemies, npcs, quests, interactables, story]:
 		if n == null:
 			continue
 		world.add_child(n)
@@ -306,9 +312,9 @@ func _process(_delta: float) -> void:
 	if not _booted:
 		return
 	GameState.time_of_day = world.sky.time_of_day
-	# The HUD owns the quick-save keys whenever there is one: it consumes the event
-	# and calls straight back into `save_game`. Polling them here as well wrote the
-	# slot twice per press and raised two toasts for one save.
+	_count_midnight(world.sky.time_of_day)
+	# The HUD owns the quick-save keys whenever there is one (it calls `save_game`);
+	# polling them here too wrote the slot twice and raised two toasts for one save.
 	if hud == null or not is_instance_valid(hud):
 		if Input.is_action_just_pressed("quick_save"):
 			save_game(0)
@@ -331,6 +337,14 @@ func _process(_delta: float) -> void:
 		solids.update_focus(p)
 
 
+## The in-game day goes up when the clock passes midnight, whether it was played through
+## or skipped with the time key. A step back of more than half a day is midnight.
+func _count_midnight(hour: float) -> void:
+	if _last_hour >= 0.0 and _last_hour - hour > 12.0:
+		GameState.day += 1
+	_last_hour = hour
+
+
 func _on_phase(phase: String) -> void:
 	EventBus.time_phase_changed.emit(phase)
 
@@ -338,8 +352,22 @@ func _on_phase(phase: String) -> void:
 # ===========================================================================
 #  Save / load / death
 # ===========================================================================
+## A conversation or a directed scene is running. Its choices apply their effects at
+## once and its quest step only at the last line, so a save taken in the middle would
+## hold half of a scene.
+func conversation_open() -> bool:
+	var dlg := DialogueSystem.get_instance()
+	return dlg != null and dlg.is_active()
+
+
 ## Write the live world into GameState, then persist it.
 func save_game(slot: int) -> bool:
+	if conversation_open():
+		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before saving.", "info")
+		return false
+	if player.is_dead():  # the slot would hold no health
+		EventBus.notify.emit("Rama has fallen", "Wait for him to wake, then save.", "info")
+		return false
 	GameState.player_position = player.global_position
 	GameState.player_yaw = player.facing_yaw
 	GameState.time_of_day = world.sky.time_of_day
@@ -355,6 +383,9 @@ func save_game(slot: int) -> bool:
 
 ## Restore a slot into the LIVE world: position, time, and every system's state.
 func load_game(slot: int) -> bool:
+	if conversation_open():
+		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before loading.", "info")
+		return false
 	if not GameState.load_from_slot(slot):
 		EventBus.notify.emit("Could not load", GameState.last_load_message, "warn")
 		return false
@@ -366,6 +397,13 @@ func load_game(slot: int) -> bool:
 
 ## Push GameState onto the running world. Called after a load and after a new game.
 func apply_state() -> void:
+	# Whatever conversation or scene is open belongs to the world being replaced; left
+	# running it would write its remaining choices and quest steps into the new one.
+	var dlg := DialogueSystem.get_instance()
+	if dlg != null and dlg.is_active():
+		dlg.abort()
+	if story and story.has_method("state_replaced"):
+		story.state_replaced()
 	var p := GameState.player_position
 	if p == Vector3.ZERO or not world.map.in_bounds(p.x, p.z):
 		p = _spawn
@@ -376,11 +414,19 @@ func apply_state() -> void:
 	player.facing_yaw = GameState.player_yaw
 	player.rotation.y = GameState.player_yaw
 	if player.is_dead():
+		# A load from the death screen: wake where the save was, in the health it was saved
+		# with (revive_at gives 60%, which is for waking at a shrine).
+		var h := GameState.health
+		var st := GameState.stamina
 		player.revive_at(p)
+		if h > 0.0:
+			GameState.health = h
+			GameState.stamina = st
 	if cam:
 		cam.yaw = GameState.player_yaw
 		cam.setup(player, world)
 	world.sky.set_time(GameState.time_of_day)
+	_last_hour = world.sky.time_of_day  # a load or a new game is not a midnight
 	world.terrain.update_focus(p, true)
 	for n in [vegetation, vfx, wildlife, water, enemies, npcs]:
 		if n and n.has_method("update_focus"):
@@ -400,7 +446,13 @@ func new_game() -> void:
 
 ## Death: fade, then wake at the last shrine or at the village.
 func _on_player_died() -> void:
+	_deaths += 1
+	var this_death := _deaths
 	await get_tree().create_timer(3.2).timeout
+	# A load from the death screen has already revived the player where the save was; this
+	# death is over, and waking at the shrine now would undo it.
+	if this_death != _deaths or not player.is_dead():
+		return
 	# Shrines store the respawn point; a loaded save round-trips it through JSON as an
 	# array, so accept either form.
 	var stored: Variant = GameState.get_flag("respawn_point", _spawn)

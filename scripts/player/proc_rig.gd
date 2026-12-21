@@ -28,6 +28,8 @@ extends ProcRigMotion
 ## tests/proc_rig_golden_test.gd pins how every config builds and poses.
 
 func build() -> void:
+	if _build_cast():
+		return
 	_quantise()
 	_rng.seed = hash(cfg.get("seed", 0))
 	_idle_seed = _rng.randf() * 100.0
@@ -61,13 +63,6 @@ func build() -> void:
 		_build_jewellery()
 
 	_merge_draws()
-
-	if cfg.has("model") and String(cfg["model"]) != "":
-		humanoid_model = HumanoidModel.build(String(cfg["model"]))
-		if humanoid_model:
-			humanoid_model.rotation.y = PI
-			add_child(humanoid_model)
-			_hide_procedural_meshes()
 
 	for side in ["L", "R"]:
 		_foot_world[side] = _rest_foot(side)

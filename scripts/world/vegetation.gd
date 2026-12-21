@@ -112,6 +112,7 @@ var _kind := PackedInt32Array()  # species * VARIANTS + variant
 var _ljit := PackedFloat32Array()  # per-tree LOD switch multiplier
 var _canopy := PackedInt32Array()  # indices that get a billboard LOD
 var _buckets: Dictionary = {}  # bucket key -> Array[int]
+var _story_discs: Array = []  # [centre, radius] of every planned story set
 
 var _slots: Array = []  # (species*VARIANTS+variant)*LODS + lod
 var _grass_cells: Dictionary = {}
@@ -145,6 +146,7 @@ func setup(world_map: WorldMap, sky: SkySystem = null) -> void:
 	_y_lo = lo - 4.0
 	_y_hi = hi + 40.0
 
+	_story_discs = StoryPlan.discs(map)
 	_bake_scatter()
 	_build_slots()
 	_build_far_static()
@@ -220,6 +222,14 @@ func _bake_scatter() -> void:
 			if not _site_ok(p, 12.0):
 				continue
 			_add(p, TreeBuilder.Species.BANYAN, _rng.randi() % VARIANTS, _rng.randf_range(0.85, 1.25), occ, 62.0)
+
+	# 3b. The Ramayana's own trees and plants (placed BEFORE the forest so they claim their
+	#     ground instead of failing the spacing test against it) (pipal, ashoka, arjuna, jamun, bamboo, plantain,
+	#     tulsi, kusha, lotus, thorn scrub). Own RNG, so the layout of everything above and
+	#     this line is the one that shipped (only the spacing occupancy differs).
+	var flora_rng := RandomNumberGenerator.new()
+	flora_rng.seed = SEED ^ 0x0F10_8A
+	FloraScatter.place(self, occ, flora_rng)
 
 	# 4. The forest proper.
 	g = int(WorldMap.WORLD_SIZE / TREE_STEP)
@@ -321,6 +331,10 @@ func _site_ok(p: Vector2, edge: float, max_slope: float = 0.45, allow_steep: boo
 		return false
 	if p.distance_to(WorldMap.P_SHRINE) < 22.0:
 		return false
+	# the story's sets (hermitages, halls, the landing) keep their own ground clear
+	for d in _story_discs:
+		if p.distance_to(d[0]) < float(d[1]) + 3.0:
+			return false
 	return true
 
 
@@ -406,7 +420,7 @@ func _spaced(p: Vector2, occ: Dictionary, min_dist: float) -> bool:
 	return true
 
 
-func _add(p: Vector2, species: int, variant: int, scale: float, occ: Dictionary, min_dist: float) -> void:
+func _add(p: Vector2, species: int, variant: int, scale: float, occ: Dictionary, min_dist: float, y_override := NAN) -> void:
 	if not _spaced(p, occ, min_dist):
 		return
 	var k := _occ_key(p)
@@ -422,12 +436,14 @@ func _add(p: Vector2, species: int, variant: int, scale: float, occ: Dictionary,
 	elif species == TreeBuilder.Species.ROCK:
 		sink = 0.22 * scale
 	var y := map.height_at(p.x, p.y) - sink
+	if not is_nan(y_override):
+		y = y_override
 	var idx := _pos.size()
 	_pos.push_back(Vector3(p.x, y, p.y))
 	_kind.push_back(species * VARIANTS + variant)
 	_ljit.push_back(_rng.randf_range(0.86, 1.16))
 	_species_count[species] += 1
-	if species != TreeBuilder.Species.BUSH and species != TreeBuilder.Species.ROCK:
+	if not TreeBuilder.is_clutter(species):
 		_canopy.push_back(idx)
 
 	# Lean with the ground, but only a third of the way: a tree grows toward the light,
@@ -492,7 +508,7 @@ func _build_slots() -> void:
 
 	_slots.resize(SPECIES_N * VARIANTS * LODS)
 	for sp in range(SPECIES_N):
-		var clutter := sp == TreeBuilder.Species.BUSH or sp == TreeBuilder.Species.ROCK
+		var clutter := TreeBuilder.is_clutter(sp)
 		for va in range(VARIANTS):
 			var cap: int = caps[sp * VARIANTS + va]
 			for lod in range(LODS):
@@ -596,7 +612,7 @@ func _rebuild_near(focus: Vector3) -> void:
 				var p: Vector3 = _pos[i]
 				var d := Vector2(focus.x - p.x, focus.z - p.z).length()
 				var sp: int = _kind[i] / VARIANTS
-				var limit: float = clutter_end if (sp == TreeBuilder.Species.BUSH or sp == TreeBuilder.Species.ROCK) else mid_end
+				var limit: float = clutter_end if TreeBuilder.is_clutter(sp) else mid_end
 				if d > limit:
 					continue
 				# The FULL/MID swap distance is jittered per tree so a stand hands over
@@ -777,7 +793,7 @@ func _sample_grid(ox: float, oz: float) -> Array:
 	for j in range(q):
 		for i in range(q):
 			var r := j * GRASS_GRID + i
-			blocked[j * q + i] = 1 if (wet[r] | wet[r + 1] | wet[r + GRASS_GRID] | wet[r + GRASS_GRID + 1]) != 0 else 0
+			blocked[j * q + i] = (1 if (wet[r] | wet[r + 1] | wet[r + GRASS_GRID] | wet[r + GRASS_GRID + 1]) != 0 else 0)
 	return [ag, kg, blocked, gb, fg]
 
 
@@ -1149,8 +1165,8 @@ func _update_grass(focus: Vector3, immediate: bool) -> void:
 ## harness; the budget is 250k triangles for this system.
 ## Collision descriptors for trunks and boulders, consumed by SolidStreamer.
 ## Bushes are deliberately excluded: you should be able to push through undergrowth.
-const TRUNK_RADIUS := [1.05, 0.24, 0.46, 0.40, 0.30, 0.0, 0.85]
-const TRUNK_HEIGHT := [7.0, 9.0, 6.0, 8.0, 5.0, 0.0, 1.6]
+const TRUNK_RADIUS := FloraSpecies.TRUNK_RADIUS
+const TRUNK_HEIGHT := FloraSpecies.TRUNK_HEIGHT
 
 
 func tree_colliders() -> Array:

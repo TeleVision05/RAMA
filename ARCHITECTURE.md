@@ -1,9 +1,16 @@
 # RAMA — Architecture
 
-Godot 4.7.2, Forward+ (Metal). GDScript. Textures and audio are synthesised in Python
-and the world, creature and weapon meshes are generated in GDScript. The exceptions are
-the humanoid character meshes and animation clips in `assets/models/characters/`, which
-are CC0 third-party files credited in `assets/CREDITS.md`.
+Godot 4.7.2, Forward+ (Metal). GDScript. As of 2026-12-21 the assets come from four places:
+
+| asset | made by |
+|---|---|
+| terrain, water, sky, trees' structure, animals, monuments, weapons | GDScript mesh code in `scripts/` |
+| textures, sound, music | Python synthesisers in `tools/gen_*.py` |
+| characters (46), animation library, buildings and props (70) | Blender scripts in `tools/assets/`, committed as `.glb` in `assets/models/` |
+| leaf-card atlases | `tools/assets/flora/gen_leaf_cards.py` |
+
+The character bodies and the animation clips come from CC0 sources credited in
+`assets/CREDITS.md`. How each is built is in `OVERHAUL.md`.
 
 ## The one rule
 
@@ -21,15 +28,20 @@ scripts/
             sky_system.gd         day/night, lights, fog, grading  (SkySystem)
             materials.gd          central material library  (Mats)
             world_root.gd         assembles the world  (WorldRoot)
-  player/   ...                   character, camera, combat
+  player/   ...                   character, camera, combat; cast_*.gd and humanoid_model.gd
+                                  (the rigged cast, see "Characters and animation")
   ai/       ...                   enemies, NPCs
-  quest/    ...                   quests, dialogue
+  quest/    ...                   quests, dialogue, interactables
+  story/    ...                   the six kandas: data/, story_state.gd, grantha_data.gd
   ui/       ...                   HUD, menus
   audio/    ...                   audio director
 shaders/    terrain, sky, water, foliage, grass ...
 assets/     textures/ audio/      generated PNG + WAV
-            models/characters/    CC0 third-party humanoid .glb (see CREDITS.md)
+            models/cast/          46 character .glb, cast.json, anim_library.glb
+            models/props/         70 building and prop .glb
 tools/      gd.sh                 dev loop wrapper; gen_*.py asset synthesisers
+            assets/               Blender builders: cast/, props/, flora/, retarget_anims.py;
+                                  kaykit/ holds the two KayKit clip files the retargeter reads
 tests/      the gate suites (see tools/gate_suites.py); tests/probes/ holds one-off probes and shot scripts
 ```
 
@@ -204,13 +216,18 @@ Dialogue actions are strings: `quest_start:q_shrine`, `quest_advance:q_shrine:la
 | `SkySystem` | world/sky_system.gd | day/night, sun/moon, fog, grading |
 | `RiverWater` | world/water.gd | river ribbon, waterfall, ponds |
 | `Vegetation` / `TreeBuilder` | world/vegetation.gd, tree_builder.gd | trees, grass, clutter, streaming |
-| `Settlement` / `Arch` | world/settlement.gd, architecture.gd | village, shrine, ruins, camp, props |
+| `Settlement` / `VillageBuilder` / `PropLibrary` / `Arch` | world/settlement.gd (and `settlement_camp`, `_fields`, `_ford`, `_ruins`, `_solids`), village_builder.gd, prop_library.gd, architecture.gd | village (laid out from the prop models), the timber and brick `apsidal_chaitya`, brick-and-timber ruins, camp |
+| `StoryPlan` / `StorySets` | world/story_plan*.gd, story_sets*.gd | where the ten story sets stand, worked out from the `WorldMap` alone before the forest and village are built, and what dresses them from `PropLibrary`; the `sets` suite checks them |
+| `FloraCards` / `FloraSpecies` and `flora_*.gd` | world/ | leaf-cluster card canopies and 16 plant species ids |
 | `WorldVFX` / `Wildlife` | world/vfx.gd, wildlife.gd | atmosphere particles; deer, birds, monkeys, fish |
-| `Player` / `PlayerCamera` / `ProcRig` / `Weapons` / `Arrow` | player/ | the character and everything it does |
+| `Player` / `PlayerCamera` / `Weapons` / `Arrow` | player/ | the character and everything it does |
+| `HumanoidModel`, `CastRig`, `CastDriver`, `CastModifier`, `CastGear`, `CastNpc`, `CastEnemy` | player/ | the rigged cast and the clips it plays (next section) |
+| `ProcRig` | player/proc_rig*.gd | the joint-node contract every character exposes; with a `model` in its config it builds a `CastRig` and nothing procedural |
 | `Enemy` / `EnemyDirector` / `Perception` | ai/ | four archetypes, perception, state machine |
 | `NPC` / `NPCDirector` | ai/ | villagers with daily schedules |
 | `DialogueSystem` / `DialogueData` | quest/ | branching, conditional, quest-linked conversation |
 | `QuestSystem` / `QuestData` | quest/ | data-driven quests, discovery zones, objective marker |
+| `StoryData`, `StoryState`, `StoryDirector`, `GranthaData`, `KandaChronicle`, `Interludes`, `StoryRoster` | story/ | the six kandas; see "The story" below |
 | `Interactables` | quest/ | shrine, lamps, pickups, arrow stands, campfires |
 | `SolidStreamer` | world/solid_streamer.gd | pooled static collision for trees and buildings |
 | `HUD` and panels | ui/ | HUD, compass, notifications, menus, journal, inventory |
@@ -219,6 +236,75 @@ Dialogue actions are strings: `quest_start:q_shrine`, `quest_advance:q_shrine:la
 
 `HUD.launch(tree)` builds a whole session (Game + HUD) and makes it the current scene —
 that is how the main menu hands over.
+
+## Characters and animation
+
+Every human, vanara and rakshasa is one of 46 cast members (ids and metadata in
+`assets/models/cast/cast.json`, counted 2026-12-21). They share one skeleton at one node path,
+so one `AnimationLibrary` (`assets/models/cast/anim_library.glb`: 60 clips and two grip poses,
+names in `tools/assets/anim_clips.py`) serves all of them.
+
+| piece | file | job |
+|---|---|---|
+| loader | `player/humanoid_model.gd` | loads a cast GLB and the library; spring settings for `sp_<chain>_NN` bones (`SpringBoneSimulator3D`); hand grips |
+| layers | `player/cast_modifier.gd` | a `SkeletonModifier3D` that lays the grip, an aim lean and a head turn over whatever clip plays |
+| rig | `player/cast_rig.gd` | builds the joint nodes the rest of the game reads (`hips`, `chest`, `head`, `hand[side]`, `hand_attach[side]`, `eye`) and keeps them on the bones |
+| clips | `player/cast_driver.gd` | chooses the clip from speed, floor contact, dodge, crouch, aim, swing, hurt, dead; scales playback to ground speed using measured foot speeds (`NATURAL`, `PLANTS`, 2026-12-20) |
+| gear | `player/cast_gear.gd` | weapons in the hands |
+| NPC and enemy | `player/cast_npc.gd`, `cast_enemy.gd` | which model a villager or enemy is, what it holds, which routine clip it plays |
+
+A bow or sword action while moving plays on a second `AnimationPlayer` holding only the spine,
+arms and head tracks, so the legs keep walking. The gameplay capsule is as tall as the model
+(1.89 m at stature 1.0, `CastRig.HEIGHT_AT_STATURE_1`).
+
+The animation sources are retargeted offline (`tools/assets/retarget_anims.py`), not at run
+time; the old runtime retargeter `humanoid_retarget.gd` is gone. `tests/humanoid_retarget_test.gd`
+skins vertices on the CPU for every clip and asserts each body stays person-sized.
+
+Per character: a body atlas and a costume palette, so two draw calls (`tools/assets/cast/atlas.py`).
+
+Behaviour fixed after code review, each with a test (2026-12-21):
+
+- **Playback rate** goes through one path (`HumanoidModel`; one-shots restart without `stop()`).
+  Planted-foot speed measured 2.15 m/s at a 2.15 m/s walk, 5.07 at a 5.10 run and 8.82 at an
+  8.00 sprint, so sprint feet run about 10% fast (`tests/cast_test.gd`, `_check_rates`).
+- **Camera** (`PlayerCamera`): the swept free distance shortens the camera's whole offset, shoulder
+  included, and the player's body is hidden when the camera reaches the head.
+
+## The story
+
+`scripts/story/`, six chapters (`StoryData.CHAPTERS`): `q_bala_kanda`, `q_ayodhya_kanda`,
+`q_aranya_kanda`, `q_kishkindha_kanda`, `q_sundara_kanda`, `q_yuddha_kanda`, plus free play
+(`data/freeplay.gd`).
+
+- **Authoring** is a small script language (`story_dsl.gd`): `line`, `ask`, `route`, `opt`,
+  `pick` (a story choice), `canon` (the one option Valmiki records), `spirit` (for an invented
+  errand, the option closest to his conduct), `obj` (a quest objective). Fragments from each
+  chapter are merged per conversation tree, latest chapter's greeting first
+  (`StoryData.overlay`).
+- **State** (`story_state.gd`, saved as `GameState.story`): four virtues (dharma, satya, karuna,
+  shaurya; 0 to 100, start 50), bonds with six companions (start 40), the choice log (the first
+  answer to a choice stands), unlocked Grantha ids and per-chapter virtue marks. Rules are in
+  `story_rules.gd`.
+- **Director** (`StoryDirector`, a `Node3D` made by `Game` like the other optional systems):
+  plays scenes at their places, shows the opening and closing card of each kanda
+  (`interludes.gd`), reports which virtues a choice moved, and puts the forest's gathering spots
+  in the world.
+- **Checks:** `tests/story_validate.gd` walks all data (banned words, dangling nodes, unreachable
+  lines, exactly one canon option per choice); `tests/story_test.gd` is the `story` suite.
+
+**Saving and loading.** `Game.save_game` and `load_game` refuse while a conversation or scene is
+open, and `save_game` also refuses while Rama is down, so no slot holds zero health. Every route restores through the game's own `Game.apply_state`: the pause menu's Save and
+Load, and the title screen's Continue and Load via `MainMenu.restore_into` (which falls back to
+`SaveMenu.apply_loaded_state` only for a node without `apply_state`). A load repairs the chapter
+chain: `QuestSystem._reconcile_chain` starts the next kanda when one is complete and its successor
+never started. `max_arrows` is saved. The in-game day (`GameState.day`) advances when the clock
+passes midnight (`Game._count_midnight`); once-a-day offers and gather spots depend on it.
+Repeatable free-play quests pay virtue and bond for their first 3 runs only
+(`StoryFreeplay.PAID_RUNS`).
+
+Counts on 2026-12-21: 46 choices, 16 quests (6 chapter, 7 free play, 3 village), 57 Grantha
+entries, 25 NPCs, 6 endings.
 
 ## Testing
 
@@ -239,6 +325,7 @@ inside one process and take the **median of the paired differences**; a mean is 
 dragged around by a single streaming hitch, which is how the same harness reported the
 same HUD at +1.5 ms and then at -1.8 ms. `tests/probes/ui_qa_perf.gd` is the worked example.
 | `tools/gd.sh scene res://scenes/acceptance_test.tscn` | the full checklist, menu to gameplay |
+| `tools/gd.sh scene res://scenes/cast_test.tscn` / `story_test.tscn` | the cast models and clips; the story data and its walk-through |
 | `tools/gd.sh scene res://scenes/save_test.tscn` | save/load round-trips the live world |
 | `tools/gd.sh scene res://scenes/leak_test.tscn` | streaming frees what it replaces |
 | `tools/gd.sh scene res://scenes/perf_test.tscn` | honest frame times (vsync off, warmed up) |
@@ -254,29 +341,22 @@ still setting up children and `add_child` fails outright.
 Synthetic input in a scene test: `Input.action_press("move_forward")`, wait
 `await get_tree().physics_frame`, then `Input.action_release(...)`.
 
-## The 3D rule (added after review)
+## The 3D rule (added after review; corrected 2026-12-21)
 
-**No flat cards for anything the player can get close to.** The first pass built leaves,
-grass and flowers as alpha-cut quads. It reads as 2D the moment you stand near it: leaves
-show edge-on as slivers, grass lies flat against its own ground texture, flowers are
-invisible in profile.
+**Original rule (September 2026):** no flat cards for anything the player can get close to.
+Leaves, grass and flowers had been alpha-cut quads, which read as paper edge-on, so every plant
+was to be real geometry with volume (cupped leaves, ribbon blades, petalled flowers, 3D leaf
+sprigs), with only the FAR LOD (beyond about 90 m) allowed a cheaper form.
 
-Every piece of vegetation must be REAL GEOMETRY with volume:
+**Corrected 2026-12-21:** tree and bush canopies are now built from **leaf-cluster cards**
+(`scripts/world/flora_cards.gd`, atlases from `tools/assets/flora/gen_leaf_cards.py`), so the
+rule no longer holds for canopies. The ground-cover builders for grass and flowers (class `Ground3D`,
+`ground3d_flora.gd`) are still called by `vegetation.gd`. Whether the cards read as volume
+close up has not been checked in renders in this pass; render before relying on either form.
 
-| thing | required form |
-|---|---|
-| leaf | a cupped, tapered lamina with camber across its width and droop along its length — never a plane |
-| grass blade | a tapered ribbon, curved along its length, with a V cross-section at the base that flattens toward the tip |
-| flower | real petals arranged in 3D around a receptacle, with a stem |
-| bush / fern | real leafy geometry, not a bundle of crossed planes |
-| tree canopy | 3D leaf sprigs, not a shell of billboards |
-
-Only the FAR LOD (beyond ~90 m, where a leaf is sub-pixel) may fall back to a cheaper
-representation, and it must not pop.
-
-Budgets, so this stays playable: near-field foliage may add ~350k triangles; a single
-near tree ~6k; a grass tuft ~60. Use LODs and instancing aggressively, and measure with
-`tests/probes/draw_audit.gd` and `tests/perf_test.gd`.
+The budgets still apply: near-field foliage about 350k triangles, a near tree about 6k, a grass
+tuft about 60. Use LODs and instancing, and measure with `tests/probes/draw_audit.gd` and
+`tests/perf_test.gd`.
 
 ## Git and the commit gate
 
@@ -289,7 +369,7 @@ the repo rather than living in one machine's `.git/`.
 
 1. **`gdlint`** against `.gdlintrc` on the staged `.gd` files — style and naming.
 2. **The fast test suites** (`tools/run_tests.sh --fast`: parse, input, assets, solids, meshkit, npclod, audio;
-   about 10 s, headless). `parse` loads every script — this is the important one. A
+   headless; about 10 s when measured on 2026-11-13). `parse` loads every script, and is the important one. A
    GDScript parse error does not stop the game booting; the script simply fails to load
    and the node it backs silently never appears. That is how the wildlife system went
    missing for an hour with no error anyone noticed.
@@ -297,11 +377,12 @@ the repo rather than living in one machine's `.git/`.
 ### The test gate
 
 `tools/run_tests.sh` (runner: `tools/run_tests.py`, suite table: `tools/gate_suites.py`)
-can run while someone is using the computer. Measured 2026-11-13:
+has 23 suites (counted from the table on 2026-12-21; all passed on `1f478b1`) and can run while someone is using the
+computer. Launch behaviour measured 2026-11-13:
 
 | suite kind | how it launches | what you see |
 |---|---|---|
-| logic (parse, input, assets, worldmap, terrain, playtest, audio, saveload, leaks) | `--headless --audio-driver Dummy` | nothing |
+| logic (the 19 headless suites: parse, input, assets, worldmap, solids, meshkit, npclod, cast, sets, failsafe, riggolden, mapgolden, retarget, terrain, playtest, audio, saveload, story, leaks) | `--headless --audio-driver Dummy` | nothing |
 | needs pixels or GPU timing (quests, perf, accept, ui) | `--embedded -d --ignore-error-breaks`: Godot's embedded display server renders with Metal into an off-screen layer; macOS lists the process as `BackgroundOnly` | nothing; the frontmost app never changes |
 | a plain windowed launch, even through `open -g -j` | not used | Godot calls `activateIgnoringOtherApps` when it shows its main window and becomes the frontmost app within 0.4 s |
 

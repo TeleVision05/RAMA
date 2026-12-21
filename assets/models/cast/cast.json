@@ -1,0 +1,278 @@
+{
+ "agastya": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.88
+ },
+ "angada": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 0.97
+ },
+ "bharata": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.98
+ },
+ "brahmachari": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.94
+ },
+ "dasharatha": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "farmer": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "guha": {
+  "female": false,
+  "kind": "human",
+  "quiver": true,
+  "stature": 1.0
+ },
+ "hanuman": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 1.04
+ },
+ "indrajit": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": true,
+  "stature": 1.08
+ },
+ "janaka": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "kaikeyi": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.94
+ },
+ "kausalya": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.93
+ },
+ "khara": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.22
+ },
+ "kumbhakarna": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 2.6
+ },
+ "lakshmana": {
+  "female": false,
+  "kind": "human",
+  "quiver": true,
+  "stature": 0.985
+ },
+ "lakshmana_prince": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.985
+ },
+ "manthara": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.84
+ },
+ "maricha": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.05
+ },
+ "rakshasa": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.12
+ },
+ "rakshasa_archer": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": true,
+  "stature": 1.06
+ },
+ "rakshasa_b": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.1
+ },
+ "rakshasi": {
+  "female": true,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.04
+ },
+ "rama": {
+  "female": false,
+  "kind": "human",
+  "quiver": true,
+  "stature": 1.0
+ },
+ "rama_prince": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "ravana": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.16
+ },
+ "rishi": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "shatrughna": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.975
+ },
+ "shurpanakha": {
+  "female": true,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.05
+ },
+ "sita": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.93
+ },
+ "sita_royal": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.93
+ },
+ "soldier": {
+  "female": false,
+  "kind": "human",
+  "quiver": true,
+  "stature": 1.0
+ },
+ "sugriva": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "sumantra": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "sumitra": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.93
+ },
+ "tapasvini": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.88
+ },
+ "tataka": {
+  "female": true,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.9
+ },
+ "vali": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 1.08
+ },
+ "vanara": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 0.96
+ },
+ "vanara_b": {
+  "female": false,
+  "kind": "vanara",
+  "quiver": false,
+  "stature": 0.99
+ },
+ "vasishtha": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "vibhishana": {
+  "female": false,
+  "kind": "rakshasa",
+  "quiver": false,
+  "stature": 1.06
+ },
+ "villager_f": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.92
+ },
+ "villager_f_b": {
+  "female": true,
+  "kind": "human",
+  "quiver": false,
+  "stature": 0.91
+ },
+ "villager_m": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "villager_m_b": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ },
+ "vishvamitra": {
+  "female": false,
+  "kind": "human",
+  "quiver": false,
+  "stature": 1.0
+ }
+}

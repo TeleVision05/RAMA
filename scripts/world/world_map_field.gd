@@ -3,6 +3,10 @@ extends WorldMapBase
 ## Part 2 of 6 of WorldMap (see world_map.gd): the raw height function and every public query on the baked map.
 ## The six parts form one inheritance chain, so every caller still writes `WorldMap.name`.
 
+## Strips of ground that count as dry whatever the river is doing below them: [a, b, half_width].
+var _dry_strips: Array = []
+
+
 # --- Height field ----------------------------------------------------------
 ## Raw continuous terrain height before river carving and flattening.
 func _raw_height(x: float, z: float) -> float:
@@ -149,12 +153,23 @@ func is_underwater(x: float, z: float) -> bool:
 	return river_dist(p) < _river_half_width(p) + 1.0 and height_at(x, z) < water_y_at(x, z)
 
 
-## Depth of water at XZ (0 on dry land).
+## Depth of water at XZ (0 on dry land, and under a bridge deck: see add_dry_strip).
 func water_depth_at(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	if river_dist(p) > _river_half_width(p) + 3.0:
 		return 0.0
+	for strip in _dry_strips:
+		if _seg_dist(p, strip[0], strip[1]) < float(strip[2]):
+			return 0.0
 	return maxf(0.0, water_y_at(x, z) - height_at(x, z))
+
+
+## Declare the ground along a line from a to b, half_width either side, dry: a bridge deck.
+## The player decides it is swimming from the water depth at its XZ alone (it never asks what
+## it is standing on), so without this a walker on the deck over the channel counts as
+## swimming. Added at runtime by whatever builds the deck, never baked or cached.
+func add_dry_strip(a: Vector2, b: Vector2, half_width: float) -> void:
+	_dry_strips.append([a, b, half_width])
 
 
 func forest_density(p: Vector2) -> float:

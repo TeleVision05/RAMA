@@ -11,6 +11,8 @@ const SLOTS := 3
 const CARD_H := 108.0
 const CARD_GAP := 12.0
 
+## The running game, set by the HUD each time the menu opens; null on the title screen.
+var game: Node = null
 var mode: String = "save"  # "save" | "load"
 
 var _hover: int = -1
@@ -127,11 +129,28 @@ func _gui_input(e: InputEvent) -> void:
 			accept_event()
 
 
+## True when a game is running behind this menu (the title screen's loader has none).
+func _live() -> bool:
+	return game != null and is_instance_valid(game) and game.has_method("save_game")
+
+
 ## Do the thing the card promises. Returns true if it happened.
+## With a game running, saving and loading go through it, so the live world (position,
+## time, quests) is captured and restored and not only what GameState last held.
 func use_slot(i: int) -> bool:
 	_sel = i
+	if _live() and bool(game.call("conversation_open")):
+		AudioDirector.play_ui("ui_close")
+		notice = "Finish the conversation before %s." % ("saving" if mode == "save" else "loading")
+		queue_redraw()
+		return false
+	if mode == "save" and _live() and bool(game.player.is_dead()):
+		AudioDirector.play_ui("ui_close")
+		notice = "Rama has fallen. Wait for him to wake, then save."
+		queue_redraw()
+		return false
 	if mode == "save":
-		var ok := GameState.save_to_slot(i)
+		var ok: bool =bool(game.call("save_game", i)) if _live() else GameState.save_to_slot(i)
 		if ok:
 			AudioDirector.play_2d("quest_accept", -10.0)
 			_flash = 1.0
@@ -148,7 +167,7 @@ func use_slot(i: int) -> bool:
 		notice = SaveCheck.MSG_EMPTY
 		queue_redraw()
 		return false
-	var loaded := GameState.load_from_slot(i)
+	var loaded: bool = bool(game.call("load_game", i)) if _live() else GameState.load_from_slot(i)
 	if loaded:
 		notice = ""
 		AudioDirector.play_2d("shrine_activate", -10.0)

@@ -43,6 +43,8 @@ const ARROW_SPEED_MIN := 34.0
 const ARROW_SPEED_MAX := 74.0
 const MELEE_RANGE := 2.35
 const MELEE_ARC := deg_to_rad(105.0)
+## The cast model is 1.89 m at stature 1.0 (CastRig.HEIGHT_AT_STATURE_1); the capsule is as tall.
+const BODY_HEIGHT := 1.89
 
 # --- refs -----------------------------------------------------------------
 var rig: ProcRig
@@ -50,7 +52,6 @@ var world: WorldRoot
 var cam_rig: Node3D  # PlayerCamera, set by the game
 var bow_node: Node3D
 var sword_node: Node3D
-var quiver_node: Node3D
 
 # --- state ----------------------------------------------------------------
 var state: int = S.IDLE
@@ -98,9 +99,9 @@ func _ready() -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.34
-	cap.height = 1.72
+	cap.height = BODY_HEIGHT
 	col.shape = cap
-	col.position = Vector3(0, 0.86, 0)
+	col.position = Vector3(0, BODY_HEIGHT * 0.5, 0)
 	add_child(col)
 
 	rig = ProcRig.new()
@@ -108,7 +109,7 @@ func _ready() -> void:
 		rig
 		. configure(
 			{
-				"model": "king",
+				"model": "rama",
 				"seed": 11,
 				"skin": "skin_warm",
 				"skin_tint": Color(0.55, 0.72, 0.92),
@@ -131,21 +132,9 @@ func _ready() -> void:
 
 
 func _attach_gear() -> void:
-	bow_node = Weapons.bow()
-	rig.hand_attach["L"].add_child(bow_node)
-	bow_node.position = Vector3(0, -0.04, 0.02)
-	bow_node.rotation = Vector3(0.10, 0.0, 1.20)
-
-	sword_node = Weapons.sword()
-	rig.hand_attach["R"].add_child(sword_node)
-	sword_node.position = Vector3(0, -0.06, 0.02)
-	sword_node.rotation = Vector3(-0.35, 0, 0)
-	sword_node.visible = false
-
-	quiver_node = Weapons.quiver()
-	rig.chest.add_child(quiver_node)
-	quiver_node.position = Vector3(-0.10, -0.02, 0.13)
-	quiver_node.rotation = Vector3(0.30, 0, -0.42)
+	var gear := CastGear.arm_player(rig)
+	bow_node = gear["bow"]
+	sword_node = gear["sword"]
 
 
 func set_world(w: WorldRoot) -> void:
@@ -167,6 +156,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		rig.dead_amount = minf(1.0, rig.dead_amount + delta * 2.4)
 		rig.animate(delta, {"speed": 0.0, "on_floor": true})
+		CastGear.pose_bow(rig, bow_node, 0.0, 0.0)
 		return
 
 	_tick_timers(delta)
@@ -557,13 +547,14 @@ func _fire_arrow() -> void:
 		else:
 			astra = 0
 			EventBus.notify.emit("Low Prana", "Fired standard Shara shaft.", "warn")
-	var origin: Vector3 = (rig.hand_attach["L"] as Node3D).global_position + Vector3(0, 0.05, 0)
+	var origin: Vector3 = (rig.hand_attach["L"] as Node3D).global_position
 	var dir := aim_direction()
 	var speed: float = lerpf(ARROW_SPEED_MIN, ARROW_SPEED_MAX, charge) * (1.22 if astra >= 3 else 1.0)
 	var base_dmg: float = lerpf(14.0, 48.0, charge) * (1.35 if astra == 4 else (1.15 if astra > 0 else 1.0))
 	var a := Arrow.spawn(get_parent(), origin, dir * speed, self, base_dmg, charge, astra)
 	if a and world:
 		a.world = world
+	rig.release_bow()
 	EventBus.arrow_fired.emit(origin, dir, charge)
 	AudioDirector.play_3d("bow_release", global_position, -2.0)
 	EventBus.hit_feedback.emit(global_position, 0.20 + charge * 0.28 + (0.20 if astra > 0 else 0.0), "shoot")
@@ -711,20 +702,21 @@ func _drive_rig(delta: float) -> void:
 				"on_floor": is_on_floor() or swimming,
 				"air_time": _air_time,
 				"dodge": clampf(_dodge_t / DODGE_TIME, 0.0, 1.0) if _dodge_t >= 0.0 else 0.0,
-				"crouch": 0.32 if swimming else (0.52 if crouching else 0.0),
+				"dodge_time": DODGE_TIME,
+				"crouch": 0.52 if crouching else 0.0,
+				"swim": swimming,
+				"block": _parry_t >= 0.0,
+				"stance": "bow" if using_bow else "sword",
+				# The damage window opens at 34% of a swing (see _update_combat).
+				"rising": velocity.y > 2.0,
+				"windup": 0.34 * _melee_duration(),
+				"draw_time": BOW_DRAW_TIME,
 			}
 		)
 	)
-	if _parry_t >= 0.0:
-		rig.shoulder["R"].basis = rig.shoulder["R"].basis.slerp(Basis.from_euler(Vector3(-1.15, 0.45, -0.75)), 0.75)
-		rig.elbow["R"].basis = rig.elbow["R"].basis.slerp(Basis.from_euler(Vector3(-1.35, 0.0, 0.0)), 0.75)
-	# Carried across the body; brought upright as the draw begins.
+	# The bow stands upright when drawn and the string follows the drawing hand.
 	if bow_node:
-		bow_node.rotation = bow_node.rotation.lerp(Vector3(0.10, 0.0, lerpf(1.20, 0.06, rig.aim_weight)), 1.0 - pow(0.0005, delta))
-		var s: Node3D = bow_node.get_node_or_null("String")
-		if s:
-			s.position.z = 0.14 - draw_charge * 0.19
-			s.scale = Vector3(1.0, 1.0, 1.0 + draw_charge * 0.4)
+		CastGear.pose_bow(rig, bow_node, rig.aim_weight, draw_charge)
 		var ag := bow_node.get_node_or_null("AstraGlow") as MeshInstance3D
 		if ag:
 			var astra := GameState.active_astra

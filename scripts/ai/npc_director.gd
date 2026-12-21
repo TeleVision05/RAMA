@@ -533,6 +533,7 @@ func _populate() -> void:
 		},
 	]
 
+	roster.append_array(StoryRoster.entries(_settle))
 	for r in roster:
 		_spawn(r, square)
 

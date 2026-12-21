@@ -1,143 +1,136 @@
-# RAMA — Roadmap
+# RAMA: roadmap
 
-Short entry point. The long-form plan for the second pass is `OVERHAUL.md`; the history
-of what was built and what broke is `DEVELOPMENT_LOG.md`; the systems and their
-contracts are `ARCHITECTURE.md`. This file says where the project stands today and what
-comes next, in order.
+Short entry point. What the overhaul changed and how the assets are made is `OVERHAUL.md`;
+the history of what was built and what broke up to 2026-11-13 is `DEVELOPMENT_LOG.md`; the
+systems and their contracts are `ARCHITECTURE.md`. This file says where the project stands
+and what comes next, in order.
 
-## Current state (2026-11-13)
+## Current state (2026-12-21)
 
-**Working vertical slice, with an unverified overhaul landed on top of it.**
+**A large overhaul has landed on `overhaul/v2-assets-and-story`.** The full gate was run on
+`1f478b1` on 2026-12-21 and ended `== ALL PASS: 23 pass ==` (`build/final_gate.log`, main
+checkout). `perf` reported a mean of 23.65 ms (42 fps) and a worst leg, the badlands, of
+26.26 ms (38 fps), CPU frame times at a load average of 4.7: indicative only.
 
-- Work is on the `prod-ready` branch (PR #1, draft) on top of the character-model integration `d051bc5`.
 - Engine: Godot 4.7.2 (Forward+ / Metal), found from `$GODOT`, `PATH`, or `~/tools/Godot.app`.
-- Generated: textures and audio (music included) by the Python scripts in `tools/`, and
-  every world, creature and weapon mesh procedurally in GDScript. Licensed: the humanoid
-  base meshes (Quaternius) and their animation clips (KayKit, Kay Lousberg), both CC0
-  1.0, listed file by file in `assets/CREDITS.md`. *(Corrected 2026-11-13: this line
-  said "every asset is generated, no downloaded content", which stopped being true when
-  `d051bc5` added the eight character `.glb` files.)*
-- Systems present (see `ARCHITECTURE.md` "Systems now present"): world heightfield,
-  chunked LOD terrain, sky/day-night, river and waterfall, vegetation streaming,
-  settlements, wildlife, player with bow and sword, four enemy archetypes, twelve
-  scheduled villagers, dialogue, three data-driven quests, save/load, HUD and menus,
-  four graphics quality tiers.
+- **Characters:** 46 rigged characters (every human, vanara and rakshasa) in
+  `assets/models/cast/`, built in Blender from MPFB2 bodies by `tools/assets/cast/`, one
+  skeleton, two draw calls each. The four Quaternius meshes are no longer used.
+- **Animation:** one baked library of 60 clips and two grip poses, retargeted offline from
+  Quaternius Universal Animation Library 1 and 2 and KayKit clips. Spring bones drive sashes,
+  pleats, braids and tails.
+- **Buildings and props:** 70 models in `assets/models/props/` from Blender scripts in
+  `tools/assets/props/`; the village is laid out by `scripts/world/village_builder.gd`.
+- **Story sets, temple and ruins (merged):** ten sets for the six kandas
+  (`scripts/world/story_plan*.gd`, `story_sets*.gd`): Vishvamitra's hermitage, Janaka's bow hall,
+  the court of Ayodhya, Guha's landing, Rama's hermitages, Shabari's hut, the vanara hill, the
+  causeway shore and Lanka. The hilltop shrine is the timber and brick `apsidal_chaitya`, the
+  ruins are brick and timber (`arch_ruins.gd` is gone), gather spots have models, and
+  `settlement.gd` is split into `settlement_*.gd` (255 lines left). The `sets` suite guards them.
+- **Forest:** leaf-cluster card canopies and nine added Indian species.
+- **Story:** six kandas (Sundara is new), 46 choices each with one canon option, four virtues,
+  bonds, a choice log, a 57-entry Grantha codex, 16 quests, 25 NPCs, 6 endings, and free play.
+  Counts are from the data on 2026-12-21.
+- Generated, as before: textures, sound and music by Python in `tools/`; terrain, water, sky,
+  wildlife, monuments, shrines and weapons in GDScript. Licensed CC0 content is listed in
+  `assets/CREDITS.md`.
+- Test gate: `tools/run_tests.sh`, 23 suites (19 headless, 4 render, 7 in `--fast`; counted
+  from `tools/gate_suites.py` on 2026-12-21).
 
-**How that was verified (2026-11-13).** `tools/run_tests.sh` on the `prod-ready` branch with
-Godot 4.7.2: parse, input, assets, worldmap, terrain, playtest, audio, quests, saveload,
-leaks, accept and ui PASS with 0 script errors; the new `solids` suite passes on its own and
-in the pre-commit run. `perf` was **not measured**: the machine sat at load 14 to 40 and
-frame-time checks only count below load 6 (`tools/gate_load.py`). Re-run it on a quiet
-machine before quoting any frame rate.
-
-**What is not verified.** The commit message of `66c779a` is explicit that its vegetation
-"is unproven in situ": the QA pass produced no rendered screenshots. The test gate being
-green does not cover that; the gate asserts loads, budgets and gameplay, not how a leaf
-reads edge-on. Nothing in `build/screenshots/` has been produced from the current tree by
-the `scenes/qa3d_*.tscn` harnesses.
+**What is not verified.** The whole story played through by a person; the sets walked one by
+one (they were checked from fixed cameras); frame rate on an idle machine; and whether the new
+forest reads well in close-up renders.
 
 ## Known gaps and bugs
 
 | area | gap | where |
 |---|---|---|
-| vegetation | 3D leaves, grass ribbons, petals and palm pinnae are implemented but never rendered and inspected | `scripts/world/veg3d_leaf.gd`, `ground3d_flora.gd`, `tree_builder.gd`, `vegetation.gd`; harnesses `scenes/qa3d_edgeon.tscn`, `qa3d_cover.tscn`, `qa3d_world.tscn` |
-| performance | Villagers drop shadows beyond 25 m and are hidden beyond 90 m (`NPCLod`). From a fixed camera in the village the 14 villagers cost about 75 draw calls each without LOD and about 25 with it (village 2518-2788 draws without, 1813-2040 with, at the High tier, 2026-11-13, load average 16-47; draw counts do not depend on load). `perf` asserts a budget of 2300. Enemies have no distance LOD yet | `scripts/ai/npc_lod.gd`, `tests/perf_test.gd` |
-| performance | `perf` passes (2026-11-13: mean 41 fps, worst leg 38 fps, gate 20 fps; CPU frame times, the GPU column is 0 off-screen) but was measured at a load average of about 5 on a laptop in use, so the figures are indicative; a run on a quiet machine is still owed | `tools/run_tests.sh perf` |
-| rendering | A new game warms the shaders behind a loading screen (four views from the spawn point), which cut the worst frame in the first 30 s of play from 442-853 ms to 81-116 ms (three runs each, load average 16-47, so indicative). Regions the spawn view does not show (river, forest, shrine) can still hitch on first entry | `scripts/core/game.gd`, `tests/probes/first_30s_probe.gd` |
-| rendering | distant foliage billboards alpha-dither against the sky; the horizon ends at the world edge with no backdrop | `scripts/world/vegetation.gd` FAR LOD, `scripts/world/sky_system.gd` |
-| repo hygiene | 26 scripts are still over the 500-line house limit and are known debt (line counts on 2026-11-13): `quest/interactables.gd` 2545, `world/architecture.gd` 2278, `ai/enemy_types.gd` 1713, `quest/dialogue_data.gd` 1616, `ai/enemy.gd` 1550, `world/tree_builder.gd` 1486, `world/wildlife.gd` 1456, `ai/npc.gd` 1412, `ui/hud.gd` 1391, `world/vegetation.gd` 1227, `world/vfx.gd` 1143, `world/settlement.gd` 1142, `world/ground3d_flora.gd` 1066, `world/water.gd` 996, `ai/beast_rig.gd` 905, `quest/quest_system.gd` 879, `player/player.gd` 795, `ui/inventory_panel.gd` 784, `ai/creature_kit.gd` 782, `ai/npc_director.gd` 730, `ui/journal_panel.gd` 677, `quest/quest_data.gd` 606, `ui/dialogue_box.gd` 578, `ui/theme.gd` 551, `world/veg3d_leaf.gd` 534, `ai/enemy_director.gd` 514; and the test scripts `enemy_test.gd` 1231, `npc_test.gd` 1063, `quest_test.gd` 985, `ui_test.gd` 781. Split so far, each behind a golden-file test: `mesh_kit.gd` (now 6 files), `world_map.gd` (6 files), `proc_rig.gd` (6 files). `.gdlintrc` `max-file-lines` is 2550, just above the largest, and only goes down | `scripts/`, `.gdlintrc` |
-| repo weight | about 165 MB of generated WAV and PNG are committed; history is not rewritten | owner decision |
-| repo hygiene | `tests/` holds the 20 gate suites (and `golden/`, `engine_repro/`); the 97 one-off probes and shot scripts (`_lodcount.gd`, `_prof2.gd`, `dhoti_probe.gd`, `facing_probe.gd`, …) live in `tests/probes/` (moved 2026-11-13). `scenes/qa_veg_split.tscn` still points at a script that does not exist (it did not before the move either) | `tests/`, `scenes/` |
-| branches | `overhaul/3d-and-depth` is redundant with `main` and its remote copy lacks `8a7bf4e` | `git branch -vv` |
+| performance | Frame rate measured once on the overhaul tree (2026-12-21, load 4.7, mean 42 fps), not on an idle machine. The old 2026-11-13 figures are dropped. `perf` needs a run with nothing else on the machine; under `--embedded` its GPU column reads 0, so only CPU frame times are real | `tools/run_tests.sh perf`, `tools/gate_suites.py` |
+| story | Not played end to end by a person; `story` and `quests` drive it by script | `tests/story_test.gd`, `tests/quest_test.gd` |
+| characters | Nobody sits: `scripts/ai/npc.gd:761` passes `seated = false`, though the `sit` clips exist | `scripts/player/cast_npc.gd` |
+| characters | No ragdoll on death | `scripts/` has none |
+| characters | Sprint feet run about 10% fast: planted-foot speed measured 2.15 m/s at a 2.15 walk, 5.07 at a 5.10 run, 8.82 at an 8.00 sprint (replaces the earlier unmeasured walk-to-run entry) | `scripts/player/cast_driver.gd`, `tests/cast_test.gd` |
+| characters | The sword-ready stance is a wide crouch; a shrugged-off hit still flinches a beast (`hurt_amount`) | `scripts/player/cast_driver.gd`, `scripts/ai/beast_rig.gd` |
+| characters | Vanara faces are still close to human | `tools/assets/cast/species.py` |
+| buildings | Hut interiors are not modelled (doorways are open since `5a6e836`); the Ashoka grove's brick plinth shows a thin gap on its downhill edge | `tools/assets/props/make_hut_*.py`, `scripts/world/story_sets_garden.gd` |
+| buildings | Anachronistic materials remain: sandstone-coloured sabha, torana, tree shrine and vedika; "carved" stone in `arch_mats.gd`; flagstones in `arch_meshes.gd`; the milestone's carved cap | `scripts/world/arch_mats.gd` |
+| vegetation | Leaf-card canopies and the nine new species have not been checked in close-up renders in this pass | `scenes/qa3d_*.tscn`, `tests/probes/` |
+| assets | Hunyuan3D textures are broken on this machine and TRELLIS.2 is blocked on gated weights; nothing from either ships | `OVERHAUL.md` |
+| repo hygiene | 23 scripts and 2 test scripts are over the 500-line house limit (counted 2026-12-21). Largest: `quest/interactables.gd` 2545, `ai/enemy.gd` 1549, `world/wildlife.gd` 1456, `world/tree_builder.gd` 1448, `ui/hud.gd` 1405, `world/vegetation.gd` 1243, `world/vfx.gd` 1143, `world/ground3d_flora.gd` 1066, `quest/dialogue_data.gd` 1044, `world/water.gd` 996; tests `quest_test.gd` 976, `ui_test.gd` 794. `.gdlintrc` `max-file-lines` is 2550 and only goes down | `scripts/`, `.gdlintrc` |
+| repo weight | `assets/` is 269 MB (2026-12-21), mostly generated WAV and PNG; history is not rewritten | owner decision |
+| repo hygiene | `tests/probes/` holds about 100 one-off probe scripts. `scenes/qa_veg_split.tscn` still points at `tests/qa_veg_split.gd`, which does not exist | `tests/`, `scenes/` |
+| branches | Several `worktree-agent-*` branches exist locally from the overhaul work | `git branch -a` |
 
 ## Milestones
 
-### M1 — Prove the overhaul by looking, then close the gate
-- [ ] Render `scenes/qa3d_edgeon.tscn`, `qa3d_cover.tscn`, `qa3d_world.tscn` and
-      `scenes/back_view.tscn` to `build/screenshots/` from the current tree
-- [ ] Compare against `build/detail_sheet.png` (the flat-card evidence) and fix any leaf,
-      blade or petal that still reads as a plane
-- [ ] Run the full `tools/run_tests.sh` including `perf` on a quiet machine
-- [ ] Record the result and the renders in `DEVELOPMENT_LOG.md` §16 or a new section
+### M1: Re-run the gate on an idle machine
+- [x] Full gate on `1f478b1`: `== ALL PASS: 23 pass ==` (2026-12-21, load 4.7)
+- [ ] Re-run `perf` with nothing else running and record the figures and load average in
+      `DEVELOPMENT_LOG.md` or a new section
 
-**Done when:** `tools/run_tests.sh` prints `== ALL PASS ==` with all 20 suites, and the
-close-up PNGs are committed to the log entry with a one-line verdict each.
+**Done when:** `perf` figures from an idle machine are in the log.
 
-### M2 — Re-baseline performance and add character LOD
-- [ ] Run `tests/perf_test.gd` and `tests/probes/draw_audit.gd` with nothing else on the machine;
-      write the numbers and the load average into the log
-- [ ] Distance LOD that swaps a character for one merged mesh past ~30 m (the trick already
-      used for the settlement), for NPCs and enemies
-- [ ] Re-run `draw_audit` and record village draw calls before/after
+### M2: Look at it
+- [ ] Render the cast sheet, the village, the forest close-ups and `scenes/back_view.tscn` to
+      `build/screenshots/` and read them
+- [ ] Replace the three stills in `docs/media/` (they predate the overhaul)
+- [ ] Play the story through once and write down what reads wrong
 
-**Done when:** `perf_test` passes the 20 fps gate on the overhaul tree with figures in the
-log, and `draw_audit` shows the village character share below its ~450 baseline.
+**Done when:** each render is in the log with a one-line verdict, and the README screenshots
+are new.
 
-### M3 — Track 2: rendering and atmosphere
-- [ ] Shader warm-up pass behind the main menu (removes the first-entry hitch)
-- [ ] Distant backdrop beyond the world edge; fix FAR-LOD alpha dithering against the sky
-- [ ] Contact shadows, terrain detail normals with slope-aware blending, better water,
-      sun shafts, colour grading, better night — keeping the `Quality` tiers distinct
+### M3: Finish the story sets
+- [x] Story sets, the apsidal chaitya and brick ruins merged (gate green, 2026-12-21)
+- [ ] Walk each of the ten sets in the game, not only from fixed cameras
+- [ ] Replace the remaining sandstone and carved-stone materials; close the Ashoka plinth gap
 
-**Done when:** `tests/probes/flythrough.gd` re-renders its 10 viewpoints and each is committed
-next to the previous render for comparison; `perf_test` still passes at every `Quality`
-tier.
+**Done when:** each set has a walked-through note in the log and `arch_mats.gd` carries no stone
+vocabulary the sets do not use.
 
-### M4 — Track 3: finish characters and creatures
-- [ ] Review `char_shots`, `creature_shots`, `enemy_shots` and `back_view` renders from
-      the camera the player actually sees (behind, walking away)
-- [ ] Close whatever the stopped QA agents left: hands, feet, faces, hair, cloth motion,
-      distinct rakshasa silhouettes, better animals
-- [ ] Keep `tests/probes/rig_test.gd`, `npc_test.gd`, `enemy_test.gd` green
+### M4: Characters, finish
+- [ ] Seat NPCs (pass `seated` true where a bench or stool exists)
+- [ ] Bring sprint foot speed to ground speed (8.82 against 8.00 m/s)
+- [ ] Push vanara faces further from human, if renders say they need it
+- [ ] Ragdoll or a better death
 
-**Done when:** each rendered sheet is in `build/screenshots/` with a verdict in the log,
-and `playtest` + `acceptance` pass.
+**Done when:** `tests/cast_test.gd` covers each, and the renders are in the log.
 
-### M5 — Track 4: content and depth
-- [ ] Combat: block, parry, hit reactions
-- [ ] At least one more quest and one interior or cave
-- [ ] Weather; more villagers and barks
+### M5: Rendering and atmosphere
+- [ ] Distant backdrop beyond the world edge; first-entry shader hitches
+- [ ] Contact shadows, terrain detail normals, better water, sun shafts, colour grading, night
 
-**Done when:** `tests/quest_test.gd` drives every quest, new ones included, to completion,
-and `tests/acceptance_test.gd` has a checklist row for each new mechanic.
+**Done when:** `tests/probes/flythrough.gd` re-renders its viewpoints next to the previous
+render and `perf_test` still passes at every `Quality` tier.
 
-### M6 — Repo hygiene
-- [x] Separate the gate suites from the one-off probes in `tests/` (probes are in
-      `tests/probes/`; the gate suites are listed in `tools/gate_suites.py`)
+### M6: Repo hygiene
+- [x] Gate suites separate from probes (`tests/probes/`; suites listed in `tools/gate_suites.py`)
+- [x] KayKit sources moved to `tools/assets/kaykit/`; unused Quaternius meshes removed (2026-12-21)
 - [ ] No script grows past its current size; new systems land under 500 lines
-- [ ] Delete `overhaul/3d-and-depth` once M1 confirms `main` is sound
+- [ ] Delete stale branches once the overhaul is merged
 
-**Done when:** `tools/run_tests.sh` still runs 20 suites from their new location and
-`git branch -a` shows only `main`.
+**Done when:** `tools/run_tests.sh` still runs all 23 suites and `git branch -a` shows only `main`.
 
 ## Won't do / out of scope
 
-- Third-party assets beyond the CC0 character meshes and animation clips already
-  credited in `assets/CREDITS.md`. Anything else stays generated, and any new
-  third-party file needs a confirmed redistributable licence and a CREDITS row before it
-  is committed. *(Corrected 2026-11-13: the rule used to read "Downloaded or copied
-  assets of any kind. Everything stays generated"; `d051bc5` broke it, and the owner
-  chose to keep the CC0 models with credits.)*
-- Weakening or skipping a test to keep the gate green (`OVERHAUL.md` rule 2).
-- Splitting the 1000+-line scripts in one big refactor. They are cut down as tracks
-  touch them, not as a project of their own.
+- Third-party assets beyond what `assets/CREDITS.md` lists: MakeHuman bodies and textures
+  (CC0, via MPFB2), Quaternius and KayKit animation (CC0). Any new third-party file needs a
+  confirmed redistributable licence and a CREDITS row before it is committed.
+- Shipping a mesh made by an image-to-3D model (see `OVERHAUL.md`).
+- Weakening or skipping a test to keep the gate green.
+- The Uttara Kanda: the telling stops at the coronation.
 - Exports for Windows or Linux. The only preset is macOS (`export_presets.cfg`, unsigned);
   the renderer is Forward+/Metal.
-- CI for the rendered suites. `.github/workflows/ci.yml` runs gdlint and the 16 headless
-  suites on ubuntu-latest. `quests`, `perf`, `accept` and `ui` need the macOS embedded
-  renderer and a GPU, so they run on the owner's Mac. Check with
-  `tools/run_tests.sh --list`.
-- Multiplayer, mobile, or a story beyond the Panchavati vertical slice.
+- CI for the rendered suites. `.github/workflows/ci.yml` runs gdlint and the headless suites on
+  ubuntu-latest. `quests`, `perf`, `accept` and `ui` need the macOS embedded renderer and a GPU,
+  so they run on the owner's Mac. Check with `tools/run_tests.sh --list`.
+- Multiplayer or mobile.
 
 ## Open questions for the owner
 
-1. Was landing `66c779a` on `main` intended, or should `main` be reset to the verified
-   baseline (`8a7bf4e`) with the overhaul continuing on its branch until M1 proves it?
-2. `OVERHAUL.md` sets the gate at 20 fps and the target at 60. Which is the bar for
-   calling this slice finished?
-3. Should `perf` stay inside `tools/run_tests.sh` (making the gate 5+ minutes), or move
-   to a separate nightly-style command with the fast 11 as the pre-push gate?
-4. The GitHub repo is `TeleVision05/RAMA` while the folder is `UltraOpen`. Is `RAMA` the
-   final name?
-5. The repo is public (MIT). The v0.1.0-rc1 release is a draft: publish it, or not, after
-   an independent review.
+1. `OVERHAUL.md` sets the gate at 20 fps and the target at 60. Which is the bar for calling
+   this finished?
+2. Should `perf` stay inside `tools/run_tests.sh`, or move to a separate nightly-style command
+   with the fast suites as the pre-push gate?
+3. The GitHub repo is `TeleVision05/RAMA` while the folder is `UltraOpen`. Is `RAMA` the final name?
+4. The repo is public (MIT). The `v0.1.0-rc1` release predates the overhaul: replace it, or not,
+   after an independent review.

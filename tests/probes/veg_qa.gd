@@ -35,7 +35,6 @@ func _init() -> void:
 
 	# --- source scatter, before any streaming decision ------------------------
 	var pos: PackedVector3Array = veg._pos
-	var kind: PackedInt32Array = veg._kind
 	var worst_float := -1e9
 	var worst_bury := 0.0
 	var n_float := 0

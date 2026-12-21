@@ -94,7 +94,7 @@ func _build() -> void:
 	e.fog_depth_end = 2100.0
 	e.fog_depth_curve = 3.2
 	e.fog_sky_affect = 0.06
-	e.fog_aerial_perspective = 0.12
+	e.fog_aerial_perspective = 0.22
 	e.volumetric_fog_enabled = true
 	e.volumetric_fog_density = 0.004
 	e.volumetric_fog_length = 120.0
@@ -155,7 +155,7 @@ func _apply(_force: bool) -> void:
 	sun.light_color = sun_col
 	sun.light_energy = smoothstep(-0.09, 0.16, elev) * lerpf(2.3, 1.35, overcast)
 	sun.visible = sun.light_energy > 0.005
-	sun.light_angular_distance = lerpf(2.2, 0.5, smoothstep(0.0, 0.3, elev)) + overcast * 3.0
+	sun.light_angular_distance = lerpf(1.1, 0.35, smoothstep(0.0, 0.3, elev)) + overcast * 2.0
 
 	# Foliage transmits sunlight, and that term CANNOT live in the light loop: Godot
 	# multiplies BACKLIGHT by the sun's shadow, and a canopy stands in its own shadow, so
@@ -171,7 +171,9 @@ func _apply(_force: bool) -> void:
 
 	# --- environment ------------------------------------------------------
 	var e := env.environment
-	e.ambient_light_energy = lerpf(0.62, 0.22, night) * lerpf(1.0, 0.8, overcast)
+	# Twilight keeps the sky-lit ambient up: the dome is still bright, only the sun is gone.
+	var dusk: float = smoothstep(-0.22, -0.04, elev) * (1.0 - smoothstep(0.02, 0.14, elev))
+	e.ambient_light_energy = (lerpf(0.62, 0.22, night) + dusk * 0.32) * lerpf(1.0, 0.8, overcast)
 	e.ambient_light_sky_contribution = 1.0
 	e.background_energy_multiplier = lerpf(1.0, 1.05, night)
 
@@ -188,7 +190,7 @@ func _apply(_force: bool) -> void:
 	fc = fc.lerp(fog_night, night)
 	e.fog_light_color = fc
 	e.fog_light_energy = lerpf(1.0, 0.5, night)
-	e.fog_density = lerpf(0.0006, 0.0022, night) + overcast * 0.0018
+	e.fog_density = lerpf(0.0009, 0.0022, night) + overcast * 0.0018
 	e.fog_sun_scatter = lerpf(0.30, 0.02, night)
 	e.volumetric_fog_albedo = fc.lerp(Color(1, 1, 1), 0.35)
 	e.volumetric_fog_emission = fc * lerpf(0.010, 0.0016, 1.0 - night)
