@@ -100,12 +100,13 @@ Checked against it on 2026-12-21.
 | `Q` | swap between *Kodanda* (bow) and *Nandaka* (sword) |
 | `E` | interact / talk / use selected item in the satchel |
 | `I` or `Tab` | inventory satchel |
+| `M` | full map: terrain, water, roads, places found, objective and Rama (`scripts/ui/map_panel.gd`); the round map in the top-left is always on (`scripts/ui/minimap.gd`) |
 | `J` | journal: five tabs, Quests, Places, Kandas, Virtues, Grantha (`scripts/ui/journal_panel.gd`) |
 | `Esc` | pause · `F5` quick save · `F6` quick load |
 | `F7` | developer screenshot · `T` advances the time of day by three hours |
 
 Gamepad: left stick move, right stick look, `A` jump, `B` dodge, `X` attack, `Y` interact,
-left trigger aim, left shoulder swap weapon, right shoulder parry, `Back` journal, `Start` pause.
+left trigger aim, left shoulder swap weapon, right shoulder parry, `Back` journal, D-pad up map, `Start` pause.
 
 ## The six kandas and the world
 

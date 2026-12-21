@@ -91,7 +91,7 @@ func _ready() -> void:
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(prompt)
 
-	compass = Compass.new()
+	compass = NavCompass.new()
 	compass.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	compass.size = Vector2(660, 58)
 	compass.position = Vector2(-330, 26)

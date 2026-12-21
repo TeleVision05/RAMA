@@ -116,6 +116,8 @@ SUITES = [
     Suite("farfoliage", "tests/foliage_distance_test.gd", "headless", 180, fast=True),
     # Terrain builds from the baked map with its shader.
     Suite("terrain", "tests/terrain_test.gd", "headless", 300),
+    # The corner minimap and the M map: where they point, what they show, open and close.
+    Suite("map", "res://scenes/map_test.tscn", "headless", 300),
     # Synthetic input drives the player: walk, sprint, jump, dodge, bow, melee.
     Suite("playtest", "res://scenes/playtest.tscn", "headless", 300),
     # Ambience beds load, loop and play (into a muted bus).
