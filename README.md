@@ -182,7 +182,7 @@ Each item was checked against the code on 2026-12-21 unless it says otherwise.
 - **The sword-ready stance is a wide crouch.**
 - **A shrugged-off hit still flinches a beast** (`hurt_amount` in `scripts/ai/beast_rig.gd`).
 - **Some anachronistic materials remain.** The sabha, torana, tree shrine and vedika use
-  sandstone-coloured materials, `arch_mats.gd` still has "carved" stone materials and
+  sandstone-coloured materials, `arch_mats.gd` still has "carved" stone materials, `arch_meshes.gd` lays
   flagstones, and the milestone has a carved cap, none of which fit the timber and brick
   vocabulary.
 - **Vanara faces are still close to human.** Head reshaping in `tools/assets/cast/species.py`

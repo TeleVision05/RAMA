@@ -294,7 +294,7 @@ Behaviour fixed after code review, each with a test (2026-12-21):
   lines, exactly one canon option per choice); `tests/story_test.gd` is the `story` suite.
 
 **Saving and loading.** `Game.save_game` and `load_game` refuse while a conversation or scene is
-open. Every route restores through the game's own `Game.apply_state`: the pause menu's Save and
+open, and `save_game` also refuses while Rama is down, so no slot holds zero health. Every route restores through the game's own `Game.apply_state`: the pause menu's Save and
 Load, and the title screen's Continue and Load via `MainMenu.restore_into` (which falls back to
 `SaveMenu.apply_loaded_state` only for a node without `apply_state`). A load repairs the chapter
 chain: `QuestSystem._reconcile_chain` starts the next kanda when one is complete and its successor

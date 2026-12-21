@@ -485,10 +485,6 @@ func _unhandled_input(e: InputEvent) -> void:
 func quick_save() -> void:
 	if _conversation_blocks("saving"):
 		return
-	if game != null and is_instance_valid(game) and game.has_method("player_fallen"):
-		if bool(game.call("player_fallen")):
-			notes.push("Rama has fallen", "Wait for him to wake, then save.", "warn")
-			return
 	var ok: bool
 	if game != null and is_instance_valid(game) and game.has_method("save_game"):
 		ok = bool(game.call("save_game", QUICK_SLOT))
@@ -496,7 +492,7 @@ func quick_save() -> void:
 		ok = GameState.save_to_slot(QUICK_SLOT)
 	if ok:
 		save_menu.refresh()
-	else:
+	elif not (game != null and is_instance_valid(game) and game.player.is_dead()):
 		notes.push("Could not save", "The save folder could not be written.", "warn")
 
 

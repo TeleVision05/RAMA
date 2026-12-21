@@ -91,7 +91,7 @@ gone), and the gather spots (fruit, roots, firewood, water) have models. The `se
 that every prop exists and stands on the ground, off the spawn circle and the roads. Checked from
 fixed cameras only, not by walking each set. Known: the Ashoka grove's brick plinth shows a thin
 gap on its downhill edge; the sabha, torana, tree shrine and vedika still use sandstone-coloured
-materials, and `arch_mats.gd` still has "carved" stone and flagstones.
+materials, and `arch_mats.gd` still has "carved" stone and `arch_meshes.gd` flagstones.
 
 ### Forest
 
@@ -125,7 +125,7 @@ for free-play choices, `freeplay.gd`, `yuddha_end.gd` for the coronation and end
 Valmiki, 6 invented errands marked as the spirit of the telling); 16 quests; 57 Grantha entries;
 25 NPCs; 6 endings. State (virtues, bonds, choice log, Grantha, chapter marks) is
 `story_state.gd` and is saved with the game (`max_arrows` too). Behaviour fixed after two code
-reviews and a re-review, each with a test: saving and loading are refused during a conversation;
+reviews and a re-review, each with a test: saving and loading are refused during a conversation, and saving while Rama is down;
 the pause menu's Save and Load, and Continue and Load on the title screen, all go through
 `Game.save_game`, `Game.load_game` and `Game.apply_state` (`MainMenu.restore_into`); a load repairs
 the chapter chain (a complete kanda whose successor never started starts it,

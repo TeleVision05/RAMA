@@ -144,7 +144,7 @@ func use_slot(i: int) -> bool:
 		notice = "Finish the conversation before %s." % ("saving" if mode == "save" else "loading")
 		queue_redraw()
 		return false
-	if mode == "save" and _live() and bool(game.call("player_fallen")):
+	if mode == "save" and _live() and bool(game.player.is_dead()):
 		AudioDirector.play_ui("ui_close")
 		notice = "Rama has fallen. Wait for him to wake, then save."
 		queue_redraw()

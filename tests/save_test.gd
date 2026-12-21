@@ -146,6 +146,8 @@ func _run() -> void:
 	menu.open_as("save")
 	if game.save_game(2) or menu.use_slot(2) or GameState.has_slot(2):
 		fails.append("a save was written while Rama was down")
+	if not menu.notice.contains("fallen"):
+		fails.append("the pause menu did not say why it would not save")
 	menu.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))
 	GameState.save_dir = real_dir

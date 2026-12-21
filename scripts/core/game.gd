@@ -313,9 +313,8 @@ func _process(_delta: float) -> void:
 		return
 	GameState.time_of_day = world.sky.time_of_day
 	_count_midnight(world.sky.time_of_day)
-	# The HUD owns the quick-save keys whenever there is one: it consumes the event
-	# and calls straight back into `save_game`. Polling them here as well wrote the
-	# slot twice per press and raised two toasts for one save.
+	# The HUD owns the quick-save keys whenever there is one (it calls `save_game`);
+	# polling them here too wrote the slot twice and raised two toasts for one save.
 	if hud == null or not is_instance_valid(hud):
 		if Input.is_action_just_pressed("quick_save"):
 			save_game(0)
@@ -361,17 +360,12 @@ func conversation_open() -> bool:
 	return dlg != null and dlg.is_active()
 
 
-## Rama is down and has not woken yet. A save taken now would hold no health.
-func player_fallen() -> bool:
-	return player != null and player.is_dead()
-
-
 ## Write the live world into GameState, then persist it.
 func save_game(slot: int) -> bool:
 	if conversation_open():
 		EventBus.notify.emit("Finish the conversation first", "Finish the conversation before saving.", "info")
 		return false
-	if player_fallen():
+	if player.is_dead():  # the slot would hold no health
 		EventBus.notify.emit("Rama has fallen", "Wait for him to wake, then save.", "info")
 		return false
 	GameState.player_position = player.global_position
